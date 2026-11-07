@@ -503,6 +503,28 @@ def test_season_and_episode_written_with_x_are_still_read(raw, seasons, episodes
 
 
 @pytest.mark.parametrize(
+    ("raw", "audio"),
+    [
+        ("Aurora.2023.08.18.FRENCH.1080p.WEB.x264-GRP", ["fr-FR"]),
+        ("Aurora.Monaco.13.01.24.VFF.WEB.1080p.X264", ["fr-FR"]),
+        ("Aurora.Extra.23.03.21.VF.WEB-DL.1080p.H264-GRP", ["fr-FR"]),
+        ("Aurora.2022-06-08.VOF.WEB.720p.x264", ["fr-FR"]),
+        ("Aurora 11.12.2019.VFQ.720p.WEBRip.x264", ["fr-CA"]),
+        ("Aurora.2025.06.30.MULTi.1080p.WEB.h264", ["multi"]),
+        ("Aurora.2023.07.15.English.720P.WEB.H264", ["en-US"]),
+    ],
+)
+def test_language_marker_after_a_date_is_read(raw, audio):
+    assert parse_title(raw)["audio_languages"] == audio
+
+
+def test_subtitle_marker_after_a_date_is_read():
+    parsed = parse_title("Aurora.Emission.Du.30-04-18.VOSTFR.HDTV.720p.x264-GRP")
+    assert parsed["subtitle_languages"] == ["fr-FR"]
+    assert parsed["audio_languages"] == []
+
+
+@pytest.mark.parametrize(
     ("raw", "quality"),
     [
         ("Aurora.24_01_18.HDTV.720p", "HDTV"),
@@ -557,6 +579,41 @@ def test_date_at_the_end_leaves_the_extension_readable():
     parsed = parse_title("Aurora 23-12-2017.mp4")
     assert parsed["date"] == "2017-12-23"
     assert parsed["extension"] == "mp4"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "Aurora.Finals.15-05-2019.French.HDTV.720p",
+        "Aurora 07.09.19 french hdtv 1080p",
+        "Aurora.Finals.Game1.15-05-2019.French.HDTV.720p",
+    ],
+)
+def test_language_word_after_a_date_is_read_like_after_a_year(raw):
+    parsed = parse_title(raw)
+    assert parsed["audio_languages"] == ["fr-FR"]
+    assert parsed["episodes"] == []
+
+
+@pytest.mark.parametrize("anchor", ["12-05-2019", "2019"])
+def test_date_ends_a_subtitle_list_like_a_year(anchor):
+    parsed = parse_title(f"Aurora.720p.Subs.French.{anchor}.German.WEB")
+    assert parsed["subtitle_languages"] == ["fr-FR"]
+    assert parsed["audio_languages"] == ["de-DE"]
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "Aurora.French.HDTV.720p",
+        "French.Aurora.1971.1080p.BluRay.x264",
+        "The.French.Aurora.2021.1080p.BluRay.x264",
+    ],
+)
+def test_language_word_before_any_date_or_year_stays_in_the_title(raw):
+    parsed = parse_title(raw)
+    assert parsed["audio_languages"] == []
+    assert "French" in parsed["title"]
 
 
 @pytest.mark.parametrize(

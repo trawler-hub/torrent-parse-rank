@@ -702,6 +702,7 @@ impl ParserEngine {
                 | "hdr"
                 | "quality"
                 | "year"
+                | "date"
                 | "resolution"
                 | "seasons"
                 | "episodes"
@@ -2182,8 +2183,11 @@ mod tests {
         "Example 1x265 VOSTFR",
         "Flightx264.2020.1080p",
         "Example.S01.720p.WEB.x264H264-GRP",
+        "Example.720p.Subs.French.12-05-2019.German.WEB",
         "Example.15-05-2019.French.HDTV.720p",
+        "Example.2023.08.18.FRENCH.1080p.WEB.x264-GRP",
         "Example.01-10-2018.S13.E13.HDTV.720p.x264",
+        "Example.23.03.21.VF.WEB-DL.1080p.H264-GRP",
         "Example.Diamond.E32.720p.WEBRip.x264-GRP",
         "ExampleT01E05.Folge5.720p",
         "SENSE8.S01.VOSTFR.WEBRip.x264-GRP",

@@ -318,7 +318,7 @@ impl<'a> Details<'a> {
         self.records.iter().any(|r| {
             matches!(
                 r.field.as_str(),
-                "year" | "resolution" | "seasons" | "episodes"
+                "year" | "date" | "resolution" | "seasons" | "episodes"
             ) && r.end <= span.0
         })
     }
@@ -387,7 +387,7 @@ impl<'a> Details<'a> {
             for r in self.records {
                 if matches!(
                     r.field.as_str(),
-                    "year" | "resolution" | "seasons" | "episodes"
+                    "year" | "date" | "resolution" | "seasons" | "episodes"
                 ) && r.end <= span.0
                 {
                     start = start.max(r.end);
