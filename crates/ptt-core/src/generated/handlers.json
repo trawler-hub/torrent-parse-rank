@@ -2683,7 +2683,20 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "t(\\d{1,3})(?:[ex]+|$)",
+      "pattern": "t(\\d{1,3})[ex]+",
+      "flags": 2,
+      "transform": "array(integer)"
+    },
+    {
+      "name": "seasons",
+      "options": {
+        "skipIfAlreadyFound": true,
+        "skipFromTitle": false,
+        "skipIfFirst": false,
+        "remove": true
+      },
+      "kind": "regex",
+      "pattern": "(?<![a-z0-9])t(\\d{1,3})$",
       "flags": 2,
       "transform": "array(integer)"
     },
@@ -3151,7 +3164,7 @@
         "remove": false
       },
       "kind": "regex",
-      "pattern": "(?:\\b[ée]p?(?:isode)?|[Ээ]пизод|[Сс]ер(?:ии|ия|\\.)?|cap(?:itulo)?|epis[oó]dio)[. ]?[-:#№]?[. ]?(\\d{1,4})(?:[abc]|v0?[1-4]|\\W|$)",
+      "pattern": "(?:\\b[ée]p?(?:isode)?|(?<=[a-z\\d])(?-i:[EÉ])pisode|[Ээ]пизод|[Сс]ер(?:ии|ия|\\.)?|cap(?:itulo)?|epis[oó]dio|epizod[ae]?|\\bfolge)[. ]?[-:#№]?[. ]?(\\d{1,4})(?:[abc]|v0?[1-4]|\\W|$)",
       "flags": 2,
       "transform": "array(integer)"
     },
@@ -3359,8 +3372,21 @@
         "remove": false
       },
       "kind": "regex",
-      "pattern": "E(\\d+)\\b",
+      "pattern": "(?:(?<![a-z])|(?<=\\dx))E(\\d+)\\b",
       "flags": 2,
+      "transform": "array(integer)"
+    },
+    {
+      "name": "episodes",
+      "options": {
+        "skipIfAlreadyFound": true,
+        "skipFromTitle": false,
+        "skipIfFirst": false,
+        "remove": false
+      },
+      "kind": "regex",
+      "pattern": "(?<![A-Z]{2})E(\\d+)\\b",
+      "flags": 0,
       "transform": "array(integer)"
     },
     {

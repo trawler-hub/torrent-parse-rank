@@ -2020,6 +2020,12 @@ mod tests {
         "[MPEG-4] Example 2024 1080p",
         "Example.2024.1080i.HDTV.MPEG-2.AC3-GRP",
         "Example - FRENCH - DVD R - MPEG 2 - AC3",
+        "Example.2014.French.1080p.France5.HDTV.H264",
+        "Example.2011.MULTi.1080p.BluRay.H264-ANGERFIST007",
+        "Example.2013.Multi.1080p.BluRay.AVC-D5T0",
+        "Example.Diamond.E32.720p.WEBRip.x264-GRP",
+        "ExampleT01E05.Folge5.720p",
+        "SENSE8.S01.VOSTFR.WEBRip.x264-GRP",
         "Example.S01.720p.10bits.WEBRip.x265-GRP",
         "Example.S02E08.Bits.and.Pieces.1080p.WEB-DL.x264-GRP",
         "[French.(SDH)] Example.S02E03.1080p.JAPANESE",
@@ -2083,6 +2089,9 @@ mod tests {
             "HE-AACv2",
             "MPEG-4",
             "MPEG 2",
+            "Sense8",
+            "SENSE8",
+            "Example-GRP007",
             "10bits",
             "Bits",
             "日本語",
@@ -2160,7 +2169,7 @@ mod tests {
             .iter()
             .filter(|handler| handler.gate.is_active())
             .count();
-        assert_eq!(regex_handlers, 427);
+        assert_eq!(regex_handlers, 429);
         assert!(
             gated_handlers >= 300,
             "only {gated_handlers} of {regex_handlers} regex handlers are gated"

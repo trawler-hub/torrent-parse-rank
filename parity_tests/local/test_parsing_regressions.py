@@ -323,6 +323,89 @@ def test_separated_bit_depth_after_a_codec_is_read():
 
 
 @pytest.mark.parametrize(
+    "raw",
+    [
+        "Aurora.1968.MULTI.DVDRip.XVid-AC3.afrique31",
+        "Aurora.2013.TRUEFRENCH.DVDRip.x264.AC3-zitoune69",
+        "Aurora (2021) VOSTFR 1080p WEB x264 AAC - Sonje03",
+        "Aurora.2014.French.1080p.France5.HDTV.H264",
+        "Aurora.2021.FRENCH.720p.FRANCE5.HDTV.H264",
+        "Aurora.S01.1080P.X265.10BIT.VOSTFR.[XSPITFIRE911]",
+    ],
+)
+def test_word_ending_in_e_and_digits_is_not_an_episode(raw):
+    parsed = parse_title(raw)
+    assert parsed["title"].startswith("Aurora")
+    assert parsed["episodes"] == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "title"),
+    [
+        ("Sense8.S01.VOSTFR.WEBRip.x264-GRP", "Sense8"),
+        ("SENSE8.S01.VOSTFR.WEBRip.x264-GRP", "SENSE8"),
+        ("Formule1.2023.GP13.DUTCH.1080p.HDTV.x264-GRP", "Formule1"),
+    ],
+)
+def test_title_ending_in_e_and_digits_stays_whole(raw, title):
+    assert parse_title(raw)["title"] == title
+
+
+@pytest.mark.parametrize(
+    ("raw", "episodes"),
+    [
+        ("Ace.Of.The.Diamond.E32.720p.WEBRip.x264-GRP", [32]),
+        ("AuroraS01E35.VFQ.WEB-DL.480p-H264.AAC-GRP", [35]),
+        ("Detective.Laura.Diamond.S02E13.German.HDTV.720p.x264-GRP", [13]),
+        ("Judge Developer 2016 02 25 S20E142", [142]),
+        ("aurora.e05.720p.webrip.x264-grp", [5]),
+        ("Aurora.S1Episode5.720p", [5]),
+        ("AuroraEpisode5.720p", [5]),
+        ("Aurora.Folge5.German.720p", [5]),
+        ("Aurora.Epizode5.720p", [5]),
+        ("Aurora.Folge.5.German.720p", [5]),
+        ("Aurora.Epizoda.5.720p", [5]),
+        ("Aurora.1xe05.720p", [5]),
+    ],
+)
+def test_explicit_episode_markers_survive_removed_neighbours(raw, episodes):
+    assert parse_title(raw)["episodes"] == episodes
+
+
+def test_episode_word_inside_a_lowercase_word_is_not_read():
+    parsed = parse_title("Aurora.Doppelepisode.12.HDTV")
+    assert parsed["episodes"] == []
+    assert parsed["title"] == "Aurora Doppelepisode 12"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "Aurora.2011.MULTi.1080p.BluRay.H264-ANGERFIST007",
+        "Aurora.2016.MULTi.2160p.WEB.H265-R3DUCT0",
+        "Aurora.1992.French.DVDRip.Xvid-Benoit666",
+        "Aurora.2013.Multi.BluRay.1080p.AVC-D5T0",
+        "Aurora.2004.TRUEFRENCH.1080p.x265.AAC.HEVC-P4T4T3",
+    ],
+)
+def test_word_ending_in_t_and_digits_is_not_a_season(raw):
+    assert parse_title(raw)["seasons"] == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "seasons"),
+    [
+        ("Aurora T02", [2]),
+        ("Aurora T01E05 1080p", [1]),
+        ("AuroraT01E05.720p", [1]),
+        ("Aurorat01e05.720p", [1]),
+    ],
+)
+def test_explicit_t_season_markers_are_still_read(raw, seasons):
+    assert parse_title(raw)["seasons"] == seasons
+
+
+@pytest.mark.parametrize(
     ("marker", "expected"),
     [("VFB", "fr-BE"), ("vfb", "fr-BE"), ("VOQ", "fr-CA"), ("voq", "fr-CA"), ("VQ", "fr-CA")],
 )
