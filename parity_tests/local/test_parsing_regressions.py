@@ -503,6 +503,63 @@ def test_season_and_episode_written_with_x_are_still_read(raw, seasons, episodes
 
 
 @pytest.mark.parametrize(
+    ("raw", "quality"),
+    [
+        ("Aurora.24_01_18.HDTV.720p", "HDTV"),
+        ("Aurora.14.04.22.WEBRiP.720p.x264-GRP", "WEBRip"),
+        ("Aurora 10 03 24 Web dl x264 Vff", "WEB-DL"),
+        ("Aurora.13-12-2017.TVRiP.x264.mkv", "TVRip"),
+        ("Aurora.2019.11.09.HDTV.x264", "HDTV"),
+    ],
+)
+def test_source_after_a_date_is_read(raw, quality):
+    assert parse_title(raw)["quality"] == quality
+
+
+@pytest.mark.parametrize(
+    ("raw", "seasons", "episodes"),
+    [
+        ("Aurora.01-10-2018.S13.E13.HDTV.720p.x264", [13], [13]),
+        ("Aurora.28-03-2018.S09-E09.WEB-DL", [9], [9]),
+        ("Aurora.Chefs.E07.26-04-2019.WEB-DL.720p.x264", [], [7]),
+        ("Aurora.S01E05.E06.2018.12.05.FRENCH.WEBDL.720p.AAC", [1], [5, 6]),
+    ],
+)
+def test_season_and_episode_beside_a_date_are_read(raw, seasons, episodes):
+    parsed = parse_title(raw)
+    assert parsed["seasons"] == seasons
+    assert parsed["episodes"] == episodes
+
+
+def test_markers_after_a_date_are_all_read():
+    parsed = parse_title("Aurora.2025.11.05.NF.REPACK.1080p.WEB.h264-GRP")
+    assert parsed["date"] == "2025-11-05"
+    assert parsed["network"] == "Netflix"
+    assert parsed["repack"] is True
+    assert parsed["codec"] == "avc"
+    assert parsed["group"] == "GRP"
+    assert parsed["title"] == "Aurora"
+
+
+@pytest.mark.parametrize(
+    ("raw", "group"),
+    [
+        ("Aurora.14.05.2019.WEB-DL", None),
+        ("Aurora.Best-of.17-03-2018.TVRIP", None),
+        ("Aurora.FR.720p.12.08.18-GRP", "GRP"),
+    ],
+)
+def test_group_beside_a_date_keeps_its_own_word(raw, group):
+    assert parse_title(raw).get("group") == group
+
+
+def test_date_at_the_end_leaves_the_extension_readable():
+    parsed = parse_title("Aurora 23-12-2017.mp4")
+    assert parsed["date"] == "2017-12-23"
+    assert parsed["extension"] == "mp4"
+
+
+@pytest.mark.parametrize(
     ("marker", "resolution"),
     [
         ("Blu-Ray.1080", "1080p"),

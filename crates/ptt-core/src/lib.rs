@@ -2182,6 +2182,8 @@ mod tests {
         "Example 1x265 VOSTFR",
         "Flightx264.2020.1080p",
         "Example.S01.720p.WEB.x264H264-GRP",
+        "Example.15-05-2019.French.HDTV.720p",
+        "Example.01-10-2018.S13.E13.HDTV.720p.x264",
         "Example.Diamond.E32.720p.WEBRip.x264-GRP",
         "ExampleT01E05.Folge5.720p",
         "SENSE8.S01.VOSTFR.WEBRip.x264-GRP",

@@ -1825,6 +1825,7 @@
         "container": "mp4",
         "date": "2015-07-06",
         "episodes": [],
+        "extension": "mp4",
         "seasons": [],
         "title": "07",
         "year": 2015,
@@ -1938,6 +1939,7 @@
         "container": "avi",
         "date": "2000-09-18",
         "episodes": [],
+        "extension": "avi",
         "seasons": [],
         "title": "wwf raw is war",
         "audio_languages": [],
@@ -4369,6 +4371,7 @@
         "container": "mp4",
         "date": "2012-10-19",
         "episodes": [],
+        "extension": "mp4",
         "extras": [
           "ED"
         ],
@@ -4824,7 +4827,7 @@
         "episodes": [
           5
         ],
-        "group": "avi",
+        "extension": "avi",
         "seasons": [
           3
         ],
