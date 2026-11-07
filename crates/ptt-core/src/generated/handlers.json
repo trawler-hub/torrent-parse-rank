@@ -1899,15 +1899,28 @@
     {
       "name": "codec",
       "options": {
+        "skipIfAlreadyFound": true,
+        "skipFromTitle": false,
+        "skipIfFirst": false,
+        "remove": true
+      },
+      "kind": "regex",
+      "pattern": "(?:(?<!\\w)-)?\\bmpe?g[ .-][123]\\b(?![.,][01]\\b)|\\b(?:mpe?g(?![ .-]?4\\b(?![.,][01]\\b))\\d*)\\b",
+      "flags": 2,
+      "transform": "value('mpeg')"
+    },
+    {
+      "name": "title",
+      "options": {
         "skipIfAlreadyFound": false,
         "skipFromTitle": false,
         "skipIfFirst": false,
         "remove": true
       },
       "kind": "regex",
-      "pattern": "\\b(?:mpe?g\\d*)\\b",
+      "pattern": "(?:(?<!\\w)-)?\\bmpe?g[ .-]?[1234]\\b(?![.,][01]\\b)|\\bmpe?g\\d*\\b(?!$)",
       "flags": 2,
-      "transform": "value('mpeg')"
+      "transform": "none"
     },
     {
       "name": "codec",

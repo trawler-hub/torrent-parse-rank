@@ -1883,6 +1883,26 @@ mod tests {
         }
     }
 
+    #[test]
+    fn mpeg4_leaves_the_codec_to_the_markers_naming_it() {
+        for (marker, codec) in [
+            ("MPEG-4.AVC", Some("avc")),
+            ("H264.MPEG4", Some("avc")),
+            ("XviD.MPEG-4", Some("xvid")),
+            ("x265.MPEG-4", Some("hevc")),
+            ("MPEG-4", None),
+            ("MPEG-2", Some("mpeg")),
+        ] {
+            let title = format!("Example.2024.1080p.WEB-DL.{marker}.AAC-GRP");
+            let result = parse_title(&title, false).expect("MPEG parse");
+            assert_eq!(
+                result.get("codec").and_then(Value::as_str),
+                codec,
+                "{title}"
+            );
+        }
+    }
+
     const EQUIVALENCE_TITLES: &[&str] = &[
         "Deadpool 2016 1080p BluRay x264 DTS-JYK",
         "The.Walking.Dead.S05E03.720p.WEB-DL.x264-ASAP[ettv]",
@@ -1903,6 +1923,11 @@ mod tests {
         "Example.2024.VOF.JAPANESE.VOSTFR.DTS-HD.MA.7.1.4.DV.Profile.8.1",
         "Example.2024.JAPANESE.VOST.FR.1080p.WEB-DL.x264-GRP",
         "Example.2024.JAPANESE.VOST.A.1080p.WEB-DL.x264-GRP",
+        "Example.2024.1080p.WEB-DL.MPEG-4.AVC.AAC-GRP",
+        "Example.S02.DVDRip.XviD.MPEG4.MP3-GRP",
+        "[MPEG-4] Example 2024 1080p",
+        "Example.2024.1080i.HDTV.MPEG-2.AC3-GRP",
+        "Example - FRENCH - DVD R - MPEG 2 - AC3",
         "[French.(SDH)] Example.S02E03.1080p.JAPANESE",
         "[fr-CA [SDH]] Dune.2021.1080p.JAPANESE",
         "[fr-CA [SDH]] The.Office.US.S01E01.1080p.JAPANESE",
@@ -1962,6 +1987,8 @@ mod tests {
             "[Subs fr-CA]",
             "7.1.4",
             "HE-AACv2",
+            "MPEG-4",
+            "MPEG 2",
             "日本語",
             "remaſtered",
             "K",
@@ -2037,7 +2064,7 @@ mod tests {
             .iter()
             .filter(|handler| handler.gate.is_active())
             .count();
-        assert_eq!(regex_handlers, 424);
+        assert_eq!(regex_handlers, 425);
         assert!(
             gated_handlers >= 300,
             "only {gated_handlers} of {regex_handlers} regex handlers are gated"

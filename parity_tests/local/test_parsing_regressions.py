@@ -132,6 +132,133 @@ def test_hi10p_in_the_title_is_not_bit_depth():
 
 
 @pytest.mark.parametrize(
+    ("marker", "codec"),
+    [
+        ("MPEG-4.AVC", "avc"),
+        ("AVC.MPEG-4", "avc"),
+        ("MPEG4.x264", "avc"),
+        ("H.264.MPEG-4", "avc"),
+        ("MPEG-4.AVC.MPEG4", "avc"),
+        ("XviD.MPEG-4", "xvid"),
+        ("MPEG4.DivX", "xvid"),
+        ("x265.MPEG-4", "hevc"),
+        ("AV1.MPEG4", "av1"),
+        ("MPEG-4", None),
+        ("mpeg4", None),
+        ("MPEG.4", None),
+        ("MPG4", None),
+        ("MPEG-4.720", None),
+    ],
+)
+def test_mpeg4_leaves_the_codec_to_the_markers_naming_it(marker, codec):
+    raw = f"Aurora.2024.1080p.WEB-DL.{marker}.AAC-GRP"
+    assert parse_title(raw).get("codec") == codec
+    assert parse(raw).codec == codec
+
+
+@pytest.mark.parametrize("marker", ["MPEG", "MPEG2", "MPEG-2", "MPEG 2", "MPG", "MPEG-1"])
+def test_older_mpeg_markers_stay_mpeg(marker):
+    raw = f"Aurora.2024.1080i.HDTV.{marker}.AC3-GRP"
+    assert parse_title(raw)["codec"] == "mpeg"
+    assert parse(raw).codec == "mpeg"
+
+
+@pytest.mark.parametrize(
+    ("raw", "seasons", "group"),
+    [
+        ("Aurora.S01.MPEG-4.AAC-GRP", [1], "GRP"),
+        ("Aurora.S01.MPEG.4.AAC-GRP", [1], "GRP"),
+        ("[MPEG-4] Aurora.S01.1080p.AAC", [1], None),
+        ("[AVC MPEG-4] Aurora.S01.1080p.AAC", [1], None),
+        ("Aurora Saison 1 Intégrale WEBRIP H264-MPEG-4 AVC AC3 48 KHZ", [1], None),
+        ("Aurora.MPEG-4.AVC.AAC-GRP", [], "GRP"),
+        ("Aurora MPEG4 1080p", [], None),
+    ],
+)
+def test_mpeg4_leaves_nothing_behind_in_the_title(raw, seasons, group):
+    parsed = parse_title(raw)
+    assert parsed["title"] == "Aurora"
+    assert parsed["seasons"] == seasons
+    assert parsed["episodes"] == []
+    assert parsed.get("group") == group
+
+
+@pytest.mark.parametrize("marker", ["MPEG-4.mp4", "MPEG4.mp4", "x264.mp4", "MPEG-2"])
+def test_hyphenated_title_keeps_its_last_word_before_a_codec_marker(marker):
+    parsed = parse_title(f"Aurora-Borealis-{marker}")
+    assert parsed["title"] == "Aurora-Borealis"
+    assert parsed.get("group") is None
+
+
+def test_mpeg4_leaves_the_channels_that_follow_it():
+    parsed = parse_title("Aurora.2024.HDTV.MPEG-4.5.1.AAC-GRP")
+    assert parsed.get("codec") is None
+    assert parsed["channels"] == ["5.1"]
+
+
+def test_four_channel_layout_after_mpeg_is_not_mpeg4():
+    parsed = parse_title("Aurora - FRENCH - DVD R - MPEG 4.0 - AC3")
+    assert parsed["codec"] == "mpeg"
+    assert parsed["episodes"] == []
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "Aurora - FRENCH - DVD R - MPEG 2 - AC3",
+        "Aurora.S01.MPEG-2.AC3-GRP",
+        "Aurora.S01.MPEG.2.AC3-GRP",
+        "Aurora.S01.MPEG-1.MP2-GRP",
+    ],
+)
+def test_mpeg_versions_are_not_episodes(raw):
+    parsed = parse_title(raw)
+    assert parsed["title"] == "Aurora"
+    assert parsed["episodes"] == []
+    assert parsed["codec"] == "mpeg"
+
+
+def test_mpeg_version_after_a_named_codec_is_not_an_episode():
+    parsed = parse_title("Aurora Saison 1 Intégrale WEBRIP H264-MPEG-2 AC3 48 KHZ")
+    assert parsed["episodes"] == []
+    assert parsed["codec"] == "avc"
+
+
+def test_mpeg_version_is_not_a_group():
+    assert parse_title("Aurora.2024.DVD9-GRP (Mpeg-2)").get("group") is None
+
+
+@pytest.mark.parametrize(("marker", "channels"), [("MPEG.2.0", ["2.0"]), ("MPEG-2.5.1", ["5.1"])])
+def test_channels_after_a_mpeg_version_stay_channels(marker, channels):
+    assert parse_title(f"Aurora.2024.HDTV.{marker}-GRP")["channels"] == channels
+
+
+@pytest.mark.parametrize(
+    ("marker", "codec"),
+    [
+        ("XviD.MPEG", "xvid"),
+        ("MPEG.DivX", "xvid"),
+        ("AVC.MPEG", "avc"),
+        ("x264-MPEG2", "avc"),
+        ("MPEG-2.H264", "avc"),
+        ("HEVC.MPG", "hevc"),
+        ("XviD/MPEG-4/MPEG-3", "xvid"),
+    ],
+)
+def test_named_codec_wins_over_any_mpeg_marker(marker, codec):
+    raw = f"Aurora.2024.DVDRip.{marker}.AC3-GRP"
+    assert parse_title(raw)["codec"] == codec
+    assert parse(raw).codec == codec
+
+
+def test_mpg_file_keeps_its_extension_and_group_after_a_named_codec():
+    parsed = parse_title("Aurora.2024.x264-GRP.mpg")
+    assert parsed["codec"] == "avc"
+    assert parsed["group"] == "GRP"
+    assert parsed["extension"] == "mpg"
+
+
+@pytest.mark.parametrize(
     ("marker", "expected"),
     [("VFB", "fr-BE"), ("vfb", "fr-BE"), ("VOQ", "fr-CA"), ("voq", "fr-CA"), ("VQ", "fr-CA")],
 )
