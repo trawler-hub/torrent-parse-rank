@@ -489,7 +489,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "\\b(?:4k|2160p|1080p|720p|480p)(?!.*\\b(?:4k|2160p|1080p|720p|480p)\\b)",
+      "pattern": "\\b(4k|2160p|1080p|720p|480p)(?:(?:24|25|30|48|50|60|100|120)\\b)?(?!.*\\b(?:4k|2160p|1080p|720p|480p)\\b)",
       "flags": 2,
       "transform": "transform_resolution"
     },
@@ -1840,7 +1840,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "\\b\\W264\\W\\b",
+      "pattern": "\\b\\W264\\W\\b|(?<=\\W)\\.264\\b",
       "flags": 0,
       "transform": "value('avc')"
     },
@@ -1853,7 +1853,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "\\b\\W265\\W\\b",
+      "pattern": "\\b\\W265\\W\\b|(?<=\\W)\\.265\\b",
       "flags": 0,
       "transform": "value('hevc')"
     },
@@ -3320,7 +3320,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?<![xh])\\b264\\b|\\b265\\b",
+      "pattern": "(?<![xh]|[xh][. -]|\\W\\.)\\b26[45]\\b",
       "flags": 2,
       "transform": "array(integer)"
     },

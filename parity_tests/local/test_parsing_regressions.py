@@ -406,6 +406,51 @@ def test_explicit_t_season_markers_are_still_read(raw, seasons):
 
 
 @pytest.mark.parametrize(
+    ("raw", "codec"),
+    [
+        ("Aurora.2022.Multi.BLURAY.1080p.AVC/x264/h.264", "avc"),
+        ("Aurora.2020.HEVC/x265/h.265", "hevc"),
+        ("Aurora.2020.FRENCH.BDRip.720p.264.AAC.mkv", "avc"),
+        ("Aurora.2020.FRENCH.HDTV.264-GRP", "avc"),
+        ("Aurora.2020.FRENCH.HDTV.265-GRP", "hevc"),
+        ("Aurora.2020.H264.HDTV.264-GRP", "avc"),
+    ],
+)
+def test_dotted_codec_number_is_not_an_episode(raw, codec):
+    parsed = parse_title(raw)
+    assert parsed["episodes"] == []
+    assert parsed["codec"] == codec
+
+
+def test_dotted_codec_number_leaves_the_group():
+    assert parse_title("Aurora.2020.FRENCH.HDTV.264-GRP")["group"] == "GRP"
+
+
+@pytest.mark.parametrize(
+    ("raw", "episodes"),
+    [
+        ("Aurora - 264 [720p]", [264]),
+        ("Aurora.264.720p", [264]),
+        ("Aurora.Episode.265.720p", [265]),
+        ("Aurora.265 [VOSTFR]", [265]),
+        ("Aurora.264.HDTV.XviD-GRP", [264]),
+    ],
+)
+def test_real_episode_264_or_265_is_still_read(raw, episodes):
+    assert parse_title(raw)["episodes"] == episodes
+
+
+@pytest.mark.parametrize(
+    ("marker", "resolution"),
+    [("1080p60", "1080p"), ("1080p50", "1080p"), ("720p25", "720p"), ("2160p120", "2160p")],
+)
+def test_frame_rate_after_the_resolution_is_not_an_episode(marker, resolution):
+    parsed = parse_title(f"Aurora.S01.{marker}.hevc-GRP")
+    assert parsed["resolution"] == resolution
+    assert parsed["episodes"] == []
+
+
+@pytest.mark.parametrize(
     ("marker", "expected"),
     [("VFB", "fr-BE"), ("vfb", "fr-BE"), ("VOQ", "fr-CA"), ("voq", "fr-CA"), ("VQ", "fr-CA")],
 )
