@@ -303,7 +303,11 @@ impl ParserEngine {
                         r"(?<!\d)(480|576|720|1080|2160)(?!\d|[pi](?![a-z])|[ .-]?(?:[KMG][BO]|[KM]BPS|FPS)\b|\*)",
                     ),
                 ) => MatchGuard::BesideMarker(RELEASE_MARKERS, MarkerSide::Either),
-                ("bit_depth", Some(r"(?<!\d)(8|10|12)[-\.](?=bits?\b)")) => {
+                (
+                    "codec",
+                    Some(r"(?<=[a-z0-9])[hx]264(?![a-z0-9])" | r"(?<=[a-z0-9])[hx]265(?![a-z0-9])"),
+                )
+                | ("bit_depth", Some(r"(?<!\d)(8|10|12)[-\.](?=bits?\b)")) => {
                     MatchGuard::BesideMarker(PRECEDING_MARKERS, MarkerSide::Before)
                 }
                 ("site", Some(pattern)) if pattern.contains("com|org|net") => {
@@ -2151,8 +2155,12 @@ mod tests {
         "Example.S01.1080p60.hevc-GRP",
         "Example.2014.French.1080p.France5.HDTV.H264",
         "Example.2011.MULTi.1080p.BluRay.H264-ANGERFIST007",
+        "Example.2016.MULTi.1080p.BluRay.DTS.7.1x264-GRP",
         "Example.2013.Multi.1080p.BluRay.AVC-D5T0",
         "Example.2019.FRENCH.1080p.HDTV.AC3-S7KO",
+        "Example.1964.1080p.AVCx264.AC3-GRP",
+        "Example.2020.720p.HDTVx264-GRP",
+        "Example.2023.2160p.WEB.DV.HDRx265.EAC3-GRP",
         "Example.2020.Blu-Ray.1080.x265",
         "Example.2020.WebRip720",
         "Example.2020.mHD-1080.VFF",
@@ -2167,6 +2175,9 @@ mod tests {
         "One Piece VOSTFR 1080",
         "Example.French.1080.Story.2020.BluRay",
         "Example.2020.VO.WEB.720.H264",
+        "Example 1x265 VOSTFR",
+        "Flightx264.2020.1080p",
+        "Example.S01.720p.WEB.x264H264-GRP",
         "Example.Diamond.E32.720p.WEBRip.x264-GRP",
         "ExampleT01E05.Folge5.720p",
         "SENSE8.S01.VOSTFR.WEBRip.x264-GRP",
@@ -2236,6 +2247,8 @@ mod tests {
             "WEB-DL 720",
             "FRENCH.1080.BluRay",
             "HDTV1080",
+            "5.1x264",
+            "1x265",
             ".264",
             "1080p60",
             "Sense8",
@@ -2318,7 +2331,7 @@ mod tests {
             .iter()
             .filter(|handler| handler.gate.is_active())
             .count();
-        assert_eq!(regex_handlers, 431);
+        assert_eq!(regex_handlers, 433);
         assert!(
             gated_handlers >= 300,
             "only {gated_handlers} of {regex_handlers} regex handlers are gated"
@@ -2333,7 +2346,7 @@ mod tests {
             .filter(|handler| matches!(handler.guard, MatchGuard::BesideMarker(..)))
             .map(|handler| handler.name.as_str())
             .collect();
-        assert_eq!(guarded, ["resolution", "bit_depth"]);
+        assert_eq!(guarded, ["resolution", "codec", "codec", "bit_depth"]);
     }
 
     #[test]

@@ -470,6 +470,39 @@ def test_real_episode_264_or_265_is_still_read(raw, episodes):
 
 
 @pytest.mark.parametrize(
+    "raw",
+    [
+        "Aurora.2016.MULTi.1080p.BluRay.DTS.HDMA.7.1x264-GRP",
+        "Aurora.2022.VOSTFR.DVDRip.AC3.5.1x264",
+        "Aurora.2022.VOSTFR.720p.WEB-DL.AAC2.0x265",
+        "Aurora.1984.MULTI.DVDRip.AC3x264-GRP",
+        "Aurora.2021.FRENCH.720p.HDTV.MP4x264_GRP",
+        "Aurora.2022.2160p.WEB-DL.EAC3.HDR10x265-GRP",
+    ],
+)
+def test_x264_glued_to_a_number_is_not_a_season_and_an_episode(raw):
+    parsed = parse_title(raw)
+    assert parsed["seasons"] == []
+    assert parsed["episodes"] == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "seasons", "episodes"),
+    [
+        ("Aurora 1x05 720p", [1], [5]),
+        ("Aurora.12x263.720p", [12], [263]),
+        ("Aurora 1x266", [1], [266]),
+        ("Aurora 1x265 VOSTFR", [1], [265]),
+        ("Aurora.30x264.720p.HDTV", [30], [264]),
+    ],
+)
+def test_season_and_episode_written_with_x_are_still_read(raw, seasons, episodes):
+    parsed = parse_title(raw)
+    assert parsed["seasons"] == seasons
+    assert parsed["episodes"] == episodes
+
+
+@pytest.mark.parametrize(
     ("marker", "resolution"),
     [
         ("Blu-Ray.1080", "1080p"),
@@ -647,6 +680,49 @@ def test_size_or_dimension_after_a_source_is_not_a_resolution(raw):
 )
 def test_title_number_is_not_a_resolution(raw):
     assert parse_title(raw).get("resolution") is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "codec"),
+    [
+        ("Aurora 1964 Multi WEBrip 1080p AVCx264 AC3-GRP", "avc"),
+        ("Aurora.2022.VOSTFR.DVDRip.AC3.5.1x264", "avc"),
+        ("Aurora.2020.FRENCH.720p.HDTVx264-GRP", "avc"),
+        ("Aurora.2018.1080p.WEB-DLH264-GRP", "avc"),
+        ("Aurora.2019.MULTI.2160p.DV.HDRx265.EAC3-GRP", "hevc"),
+        ("Aurora.2017.1080p.BluRay.TrueHD.Atmosx265-GRP", "hevc"),
+        ("Aurora.2024.720p.DTSx265-GRP", "hevc"),
+        ("Aurora.2022.2160p.WEB-DL.EAC3.HDR10x265-GRP", "hevc"),
+        ("Aurora.2019.1080p.Blu-Rayx264-GRP", "avc"),
+        ("Aurora.2019.1080p.UHD.BluRay.TrueHDx265-GRP", "hevc"),
+        ("Aurora.2019.1080p.BluRay.FLACx264-GRP", "avc"),
+        ("Aurora.2019.1080p.REMUXx264-GRP", "avc"),
+        ("Aurora.2019.1080p.BluRay.xH264-GRP", "avc"),
+        ("Aurora.2019.1080p.BluRay.HDLightx264-GRP", "avc"),
+        ("Aurora.2020.720p.Xx264", "avc"),
+        ("Aurora.S01.720p.WEB.x264H264-GRP", "avc"),
+    ],
+)
+def test_codec_glued_to_the_marker_before_it_is_read(raw, codec):
+    assert parse_title(raw)["codec"] == codec
+
+
+def test_markers_glued_to_a_codec_are_read():
+    parsed = parse_title("Aurora.2022.VOSTFR.DVDRip.AC3.5.1x264")
+    assert parsed["quality"] == "DVDRip"
+    assert parsed["audio"] == ["Dolby Digital"]
+    assert parsed["channels"] == ["5.1"]
+    assert parse_title("Aurora.Doc.French.HDTVx264")["quality"] == "HDTV"
+    assert parse_title("Aurora.2021.720p.WEB-DLx264")["quality"] == "WEB-DL"
+    assert parse_title("Aurora.2023.2160p.WEB.DV.HDRx265")["hdr"] == ["DV", "HDR"]
+
+
+def test_name_ending_in_x264_is_not_a_codec():
+    assert parse_title("Aurora.2018.1080p.Bluray.x264-EverX264")["group"] == "EverX264"
+    for name in ("Foxx264", "Flightx264"):
+        parsed = parse_title(f"{name}.2020.1080p")
+        assert parsed["title"] == name
+        assert parsed.get("codec") is None
 
 
 @pytest.mark.parametrize(
