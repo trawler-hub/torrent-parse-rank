@@ -577,14 +577,17 @@ impl Details<'_> {
         let mut explicit = Vec::new();
         for (start, end, marker) in spans(
             re!(
-                r"\b(VF2|FR2|VFQ|VFF|VFB|VOQ|VQ|TRUEFRENCH|SUBFRENCH|FRENCH|VOSTFR|VOSTA|ENGSUB|ESUBS?|MULTI(?:PLE)?[ .-]*SUB(?:S|TITLES?|BED)?|MSUB|MULTI(?:PLE)?[ .-]*AUDIO|MULTI)\b"
+                r"\b(VF2|FR2|VFQ|VFF|VFB|VOQ|VQ|TRUEFRENCH|SUBFRENCH|FRENCH|VOST[ .-]?(?:FR|ANG?|ENG?|A)|ENGSUB|ESUBS?|MULTI(?:PLE)?[ .-]*SUB(?:S|TITLES?|BED)?|MSUB|MULTI(?:PLE)?[ .-]*AUDIO|MULTI)\b"
             ),
             self.title,
         )? {
             if !self.metadata_position((start, end)) {
                 continue;
             }
-            let marker = marker.to_uppercase();
+            let mut marker = marker.to_uppercase();
+            if marker.starts_with("VOST") {
+                marker.retain(|c| c.is_ascii_alphabetic());
+            }
             if marker == "FRENCH"
                 && !self.labelled((start, end))
                 && (start < self.title_end
@@ -606,7 +609,8 @@ impl Details<'_> {
                 "VFB" => "fr-BE",
                 "VFF" | "TRUEFRENCH" => "fr-FR",
                 "VOSTFR" | "SUBFRENCH" | "FRENCH" => "fr",
-                "VOSTA" | "ENGSUB" | "ESUB" | "ESUBS" => "en",
+                "VOSTA" | "VOSTAN" | "VOSTANG" | "VOSTEN" | "VOSTENG" | "ENGSUB" | "ESUB"
+                | "ESUBS" => "en",
                 _ => "multi",
             };
             explicit.push((start, end, code.to_owned()));
