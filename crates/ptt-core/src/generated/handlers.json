@@ -1685,7 +1685,33 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?:8|10|12)[-\\.]?(?=bit\\b)",
+      "pattern": "(8|10|12)(?=bit\\b)",
+      "flags": 2,
+      "transform": "value('$1bit')"
+    },
+    {
+      "name": "bit_depth",
+      "options": {
+        "skipIfAlreadyFound": true,
+        "skipFromTitle": false,
+        "skipIfFirst": false,
+        "remove": true
+      },
+      "kind": "regex",
+      "pattern": "(?<![\\dsex]|^)(8|10|12)(?=bits\\b)",
+      "flags": 2,
+      "transform": "value('$1bit')"
+    },
+    {
+      "name": "bit_depth",
+      "options": {
+        "skipIfAlreadyFound": true,
+        "skipFromTitle": false,
+        "skipIfFirst": false,
+        "remove": true
+      },
+      "kind": "regex",
+      "pattern": "(?<!\\d)(8|10|12)[-\\.](?=bits?\\b)",
       "flags": 2,
       "transform": "value('$1bit')"
     },

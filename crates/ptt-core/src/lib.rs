@@ -131,7 +131,20 @@ enum MatchGuard {
     AmbiguousMetadata,
     SitePrefix,
     UnmarkedSeason,
+    BesideMarker(&'static [&'static str]),
 }
+
+const PRECEDING_MARKERS: &[&str] = &[
+    "resolution",
+    "quality",
+    "codec",
+    "audio",
+    "channels",
+    "hdr",
+    "bit_depth",
+    "network",
+    "container",
+];
 
 struct ParserEngine {
     handlers: Vec<RuntimeHandler>,
@@ -269,6 +282,9 @@ impl ParserEngine {
                     MatchGuard::AmbiguousMetadata
                 }
                 ("dubbed", Some(r"\bdual\b(?![ .-]*sub)")) => MatchGuard::AmbiguousMetadata,
+                ("bit_depth", Some(r"(?<!\d)(8|10|12)[-\.](?=bits?\b)")) => {
+                    MatchGuard::BesideMarker(PRECEDING_MARKERS)
+                }
                 ("site", Some(pattern)) if pattern.contains("com|org|net") => {
                     MatchGuard::SitePrefix
                 }
@@ -391,6 +407,7 @@ impl ParserEngine {
                     re,
                     HandlerContext {
                         title: &title,
+                        original: &original_title,
                         end_of_title,
                         result: &mut result,
                         matched: &mut matched,
@@ -488,6 +505,7 @@ impl ParserEngine {
     ) -> Result<Option<HandlerMatch>, ParseError> {
         let HandlerContext {
             title,
+            original,
             end_of_title,
             result,
             matched,
@@ -518,6 +536,23 @@ impl ParserEngine {
                 }
                 selected = Some(captures);
                 break;
+            }
+            selected
+        } else if let MatchGuard::BesideMarker(fields) = handler.guard {
+            let recorded = Recorded {
+                original,
+                positions,
+                records: &records[..],
+            };
+            let mut selected = None;
+            for captures in regex.captures_iter(title.as_bytes()) {
+                let captures = captures.map_err(|e| ParseError::Regex(e.to_string()))?;
+                if let Some(m) = captures.get(0)
+                    && self.marker_before(title, &recorded, m.start(), fields)?
+                {
+                    selected = Some(captures);
+                    break;
+                }
             }
             selected
         } else {
@@ -591,7 +626,7 @@ impl ParserEngine {
                     return Ok(None);
                 }
             }
-            MatchGuard::None => {}
+            MatchGuard::BesideMarker(..) | MatchGuard::None => {}
         }
         if handler.name == "episodes" && !raw_match.chars().any(char::is_alphabetic) {
             let prefix = title[..m0.start()].trim_end_matches(|c: char| !c.is_alphanumeric());
@@ -716,6 +751,56 @@ impl ParserEngine {
             remove: handler.options.remove,
             skip_from_title: is_before_title || handler.options.skip_from_title,
         }))
+    }
+
+    fn marker_before(
+        &self,
+        title: &str,
+        recorded: &Recorded<'_>,
+        start: usize,
+        fields: &[&str],
+    ) -> Result<bool, ParseError> {
+        let separators = |text: &[u8]| {
+            text.iter()
+                .all(|byte| matches!(byte, b' ' | b'.' | b'-' | 0x1f))
+        };
+        let original_start = recorded.positions[start];
+        let original = recorded.original.as_bytes();
+        if recorded.records.iter().any(|record| {
+            fields.contains(&record.field.as_str())
+                && record.end <= original_start
+                && separators(&original[record.end..original_start])
+        }) {
+            return Ok(true);
+        }
+        let glued = title[..start].ends_with(char::is_alphanumeric);
+        let probe = [
+            &title[..start],
+            if glued { "\u{1f}" } else { "" },
+            &title[start..],
+        ]
+        .concat();
+        let probe_start = start + usize::from(glued);
+        for handler in &self.handlers {
+            let RuntimeHandlerKind::Regex(regex) = &handler.kind else {
+                continue;
+            };
+            if !fields.contains(&handler.name.as_str())
+                || matches!(handler.guard, MatchGuard::BesideMarker(..))
+            {
+                continue;
+            }
+            for found in regex.find_iter(probe.as_bytes()) {
+                let found = found.map_err(|e| ParseError::Regex(e.to_string()))?;
+                if found.start() < found.end()
+                    && found.end() <= probe_start
+                    && separators(&probe.as_bytes()[found.end()..probe_start])
+                {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
     }
 
     fn apply_function_handler(
@@ -1681,11 +1766,18 @@ pub fn languages_translation_table() -> Vec<(String, String)> {
 
 struct HandlerContext<'a> {
     title: &'a str,
+    original: &'a str,
     end_of_title: usize,
     result: &'a mut Map<String, Value>,
     matched: &'a mut HashMap<String, MatchInfo>,
     records: &'a mut Vec<metadata::Record>,
     positions: &'a [usize],
+}
+
+struct Recorded<'a> {
+    original: &'a str,
+    positions: &'a [usize],
+    records: &'a [metadata::Record],
 }
 
 static HANDLERS_JSON: &str = include_str!("generated/handlers.json");
@@ -1928,6 +2020,8 @@ mod tests {
         "[MPEG-4] Example 2024 1080p",
         "Example.2024.1080i.HDTV.MPEG-2.AC3-GRP",
         "Example - FRENCH - DVD R - MPEG 2 - AC3",
+        "Example.S01.720p.10bits.WEBRip.x265-GRP",
+        "Example.S02E08.Bits.and.Pieces.1080p.WEB-DL.x264-GRP",
         "[French.(SDH)] Example.S02E03.1080p.JAPANESE",
         "[fr-CA [SDH]] Dune.2021.1080p.JAPANESE",
         "[fr-CA [SDH]] The.Office.US.S01E01.1080p.JAPANESE",
@@ -1989,6 +2083,8 @@ mod tests {
             "HE-AACv2",
             "MPEG-4",
             "MPEG 2",
+            "10bits",
+            "Bits",
             "日本語",
             "remaſtered",
             "K",
@@ -2064,11 +2160,22 @@ mod tests {
             .iter()
             .filter(|handler| handler.gate.is_active())
             .count();
-        assert_eq!(regex_handlers, 425);
+        assert_eq!(regex_handlers, 427);
         assert!(
             gated_handlers >= 300,
             "only {gated_handlers} of {regex_handlers} regex handlers are gated"
         );
+    }
+
+    #[test]
+    fn beside_marker_guards_reach_their_handlers() {
+        let guarded: Vec<_> = ENGINE
+            .handlers
+            .iter()
+            .filter(|handler| matches!(handler.guard, MatchGuard::BesideMarker(..)))
+            .map(|handler| handler.name.as_str())
+            .collect();
+        assert_eq!(guarded, ["bit_depth"]);
     }
 
     #[test]

@@ -2199,6 +2199,7 @@
     {
       "input": "[IceBlue] Naruto (Season 01) - [Multi-Dub][Multi-Sub][HEVC 10Bits] 800p BD",
       "expected": {
+        "bit_depth": "10bit",
         "codec": "hevc",
         "dubbed": true,
         "episodes": [
@@ -3518,6 +3519,7 @@
         "audio": [
           "Dolby Digital"
         ],
+        "bit_depth": "10bit",
         "channels": [
           "5.1"
         ],

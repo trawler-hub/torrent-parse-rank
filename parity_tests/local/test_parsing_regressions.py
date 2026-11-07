@@ -259,6 +259,70 @@ def test_mpg_file_keeps_its_extension_and_group_after_a_named_codec():
 
 
 @pytest.mark.parametrize(
+    ("marker", "depth"),
+    [
+        ("10bits", "10bit"),
+        ("10Bits", "10bit"),
+        ("10-bits", "10bit"),
+        ("10.bits", "10bit"),
+        ("10.bit", "10bit"),
+        ("10-bit", "10bit"),
+        ("8bits", "8bit"),
+        ("12bits", "12bit"),
+        ("8-bits", "8bit"),
+        ("12.bits", "12bit"),
+    ],
+)
+def test_bit_depth_markers_share_one_value(marker, depth):
+    raw = f"Aurora.S01.720p.{marker}.WEBRip.x265-GRP"
+    parsed = parse_title(raw)
+    assert parsed["bit_depth"] == depth
+    assert parsed["episodes"] == []
+    assert parse(raw).bit_depth == depth
+
+
+@pytest.mark.parametrize(
+    ("raw", "seasons", "episodes"),
+    [
+        ("Aurora.S02E08.Bits.and.Pieces.1080p.WEB-DL.x264-GRP", [2], [8]),
+        ("Aurora.S02E10.Bits.and.Pieces.1080p.WEB-DL.x264-GRP", [2], [10]),
+        ("Aurora.S08.Bits.720p", [8], []),
+        ("Aurora.1x10.Bits.720p", [1], [10]),
+        ("Aurora.Ep.10.Bits.720p", [], [10]),
+        ("Aurora.Saison.10.Bits.720p", [10], []),
+    ],
+)
+def test_word_bits_after_a_season_or_episode_is_not_a_bit_depth(raw, seasons, episodes):
+    parsed = parse_title(raw)
+    assert parsed["seasons"] == seasons
+    assert parsed["episodes"] == episodes
+    assert parsed.get("bit_depth") is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "title"),
+    [
+        ("8-Bits.2019.1080p.x264", "8-Bits"),
+        ("10-Bits.2019.720p", "10-Bits"),
+        ("8Bits.S01E02.720p", "8Bits"),
+        ("Game.128bits.2019", "Game 128bits"),
+        ("Windows.10.Bits.2019", "Windows 10 Bits"),
+        ("Aurora.Go.8.Bit.S02E01.1080p.WEB.H264-GRP", "Aurora Go 8 Bit"),
+    ],
+)
+def test_bits_in_a_title_stay_in_the_title(raw, title):
+    parsed = parse_title(raw)
+    assert parsed["title"] == title
+    assert parsed.get("bit_depth") is None
+
+
+def test_separated_bit_depth_after_a_codec_is_read():
+    assert parse_title("Aurora.S01.WEBRip.x265.10-bits-GRP")["bit_depth"] == "10bit"
+    assert parse_title("Aurora.S01.WEBRip.AV1.8-bits-GRP")["bit_depth"] == "8bit"
+    assert parse_title("Aurora.S01.WEBRip.x265.10-bit-GRP")["bit_depth"] == "10bit"
+
+
+@pytest.mark.parametrize(
     ("marker", "expected"),
     [("VFB", "fr-BE"), ("vfb", "fr-BE"), ("VOQ", "fr-CA"), ("voq", "fr-CA"), ("VQ", "fr-CA")],
 )
