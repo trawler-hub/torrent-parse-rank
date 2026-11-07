@@ -533,6 +533,19 @@
       "transform": "lowercase"
     },
     {
+      "name": "resolution",
+      "options": {
+        "skipIfAlreadyFound": true,
+        "skipFromTitle": false,
+        "skipIfFirst": false,
+        "remove": true
+      },
+      "kind": "regex",
+      "pattern": "(?<!\\d)(480|576|720|1080|2160)(?!\\d|[pi](?![a-z])|[ .-]?(?:[KMG][BO]|[KM]BPS|FPS)\\b|\\*)",
+      "flags": 2,
+      "transform": "value('$1p')"
+    },
+    {
       "name": "episode_code",
       "options": {
         "skipIfAlreadyFound": true,
@@ -2073,7 +2086,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "\\bDTS(?!(.?HD.?Ma(ster)?|.X)).?(HD.?HR|HD)?\\b",
+      "pattern": "\\bDTS(?!(.?HD.?Ma(ster)?|.X(?!\\d))).?(HD.?HR|HD)?\\b",
       "flags": 2,
       "transform": "uniq_concat(value('DTS Lossy'))"
     },

@@ -442,6 +442,186 @@ def test_real_episode_264_or_265_is_still_read(raw, episodes):
 
 @pytest.mark.parametrize(
     ("marker", "resolution"),
+    [
+        ("Blu-Ray.1080", "1080p"),
+        ("BluRay-1080", "1080p"),
+        ("mHD-1080", "1080p"),
+        ("HDLight.1080", "1080p"),
+        ("HDLight720", "720p"),
+        ("WebRip720", "720p"),
+        ("WEB720", "720p"),
+        ("Web720", "720p"),
+        ("Remux.1080", "1080p"),
+        ("DVDrip.720", "720p"),
+        ("HDrip1080", "1080p"),
+        ("BDrip720", "720p"),
+        ("WEB-DL-1080", "1080p"),
+        ("HDRip-720", "720p"),
+        ("HDTV-720", "720p"),
+        ("TVripHD 1080", "1080p"),
+        ("TVRip HD 720", "720p"),
+        ("Web dl 1080", "1080p"),
+        ("HDTVrip.720", "720p"),
+        ("HD Light 1080", "1080p"),
+        ("HDTV-Light.1080", "1080p"),
+        ("HDTV.Rip.1080", "1080p"),
+        ("WEB.1080.AVC", "1080p"),
+        ("WEB.720.264", "720p"),
+        ("PDTV.576", "576p"),
+        ("BD-Rip.720", "720p"),
+        ("UHD.2160", "2160p"),
+        ("HEVC.1080", "1080p"),
+    ],
+)
+def test_bare_resolution_after_a_source_is_read(marker, resolution):
+    parsed = parse_title(f"Aurora.2020.{marker}.x264")
+    assert parsed["title"] == "Aurora"
+    assert parsed["resolution"] == resolution
+    assert parsed["episodes"] == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "resolution", "quality"),
+    [
+        ("Aurora.2020.French.HDTV.1080.x264", "1080p", "HDTV"),
+        ("Aurora - 2016 - WEB-DL 720 - AVC - AAC", "720p", "WEB-DL"),
+        ("Aurora-HDTV720.FRENCH.AVC.AAC", "720p", "HDTV"),
+        ("Aurora (1999) - MULTIFR - BDRIP 1080 - H264 - AC3", "1080p", "BDRip"),
+        ("Aurora.2020.VO.WEB.720.H264", "720p", "WEB"),
+    ],
+)
+def test_bare_resolution_leaves_its_source_readable(raw, resolution, quality):
+    parsed = parse_title(raw)
+    assert parsed["title"] == "Aurora"
+    assert parsed["resolution"] == resolution
+    assert parsed["quality"] == quality
+    assert parsed["episodes"] == []
+
+
+@pytest.mark.parametrize(
+    ("marker", "resolution"),
+    [
+        ("1080.BluRay", "1080p"),
+        ("FRENCH.1080.BluRay", "1080p"),
+        ("ENGLISH.1080.BluRay", "1080p"),
+        ("GERMAN.720.HDTV", "720p"),
+        ("iTALiAN.720.WEBRip", "720p"),
+        ("SPANISH.1080.x264", "1080p"),
+        ("RUSSIAN.1080.HEVC", "1080p"),
+        ("DUAL.1080.COMPLETE.BLURAY", "1080p"),
+        ("MULTi.1080.HDTV", "1080p"),
+        ("VOSTFR.720.x264", "720p"),
+        ("1080.DSNP.WEB-DL", "1080p"),
+        ("720.NF.WEBRip", "720p"),
+        ("1080.DTS.x264", "1080p"),
+        ("1080.10bit.x265", "1080p"),
+        ("2160.HDR10PLUS.WEBRip.x265", "2160p"),
+        ("HD.720", "720p"),
+        ("mHD-1080.VFF", "1080p"),
+        ("FRENCH.1080.HDLight", "1080p"),
+        ("TVripHD.720", "720p"),
+        ("1080.UNTOUCHED", "1080p"),
+        ("Bdrip.light.1080", "1080p"),
+    ],
+)
+def test_bare_resolution_beside_a_release_marker_is_read(marker, resolution):
+    parsed = parse_title(f"Aurora.2020.{marker}-GRP")
+    assert parsed["title"] == "Aurora"
+    assert parsed["resolution"] == resolution
+    assert parsed["episodes"] == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "episodes"),
+    [
+        ("One Piece VOSTFR 1080", [1080]),
+        ("Naruto Shippuden VF 480", [480]),
+        ("One Piece 1080 GERMAN", [1080]),
+    ],
+)
+def test_episode_without_a_release_marker_is_not_a_resolution(raw, episodes):
+    parsed = parse_title(raw)
+    assert parsed["episodes"] == episodes
+    assert parsed.get("resolution") is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "title", "resolution"),
+    [
+        ("Aurora 720 WEB-DL x264", "Aurora", "720p"),
+        ("Cobweb.720.DVDRip", "Cobweb", "720p"),
+        ("Aurora.2020.MKV.1080.AC3", "Aurora", "1080p"),
+        ("Aurora HD 720", "Aurora", "720p"),
+    ],
+)
+def test_bare_resolution_right_after_the_title_is_read(raw, title, resolution):
+    parsed = parse_title(raw)
+    assert parsed["title"] == title
+    assert parsed["resolution"] == resolution
+
+
+@pytest.mark.parametrize(
+    ("raw", "episodes"),
+    [
+        ("Aurora.Episode.1080.WEB.x264", [1080]),
+        ("Aurora.Folge.2160.HDTV.x264-GRP", [2160]),
+        ("Aurora.Capitulo.1080.HDTV.x264", [1080]),
+        ("Аврора.Серия.720.HDTV.x264", [720]),
+        ("Aurora Season 1 Episode 720 HDTV", [720]),
+    ],
+)
+def test_number_after_an_episode_word_stays_an_episode(raw, episodes):
+    parsed = parse_title(raw)
+    assert parsed["episodes"] == episodes
+    assert parsed.get("resolution") is None
+
+
+def test_rejected_bare_number_is_not_a_metadata_anchor():
+    parsed = parse_title("Aurora 720 Subs German Story 2019 1080 BluRay")
+    assert parsed["resolution"] == "1080p"
+    assert parsed["subtitle_languages"] == []
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "Aurora 2010 BRRIP 1080 MB",
+        "Aurora 2010 HDTV.720.Mo",
+        "Aurora (2005) WEBRip 1080 Kbps AC3",
+        "Aurora 2005 DVDRip 720*576",
+    ],
+)
+def test_size_or_dimension_after_a_source_is_not_a_resolution(raw):
+    assert parse_title(raw).get("resolution") is None
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "Aurora.1080.Story.2020.x264",
+        "Cobweb.720.2019.DVDRip",
+        "Aurora.Web.480.2006.DVDRip",
+        "Aurora Web 480 (2006)",
+        "Aurora Web 1080",
+        "The Web 480 Files",
+        "CHARLOTTES WEB 480",
+        "Aurora.720.2019.DVDRip",
+        "Aurora 1080 VOSTFR",
+        "Aurora - 1080 VOSTFR",
+        "Aurora Full 720",
+        "Aurora Small 480",
+        "Aurora Complete 1080",
+        "The.French.1080.Story.2020.BluRay.x264",
+        "Aurora.2020.1080.mkv",
+        "Aurora-GRP720-WEB-2023",
+    ],
+)
+def test_title_number_is_not_a_resolution(raw):
+    assert parse_title(raw).get("resolution") is None
+
+
+@pytest.mark.parametrize(
+    ("marker", "resolution"),
     [("1080p60", "1080p"), ("1080p50", "1080p"), ("720p25", "720p"), ("2160p120", "2160p")],
 )
 def test_frame_rate_after_the_resolution_is_not_an_episode(marker, resolution):

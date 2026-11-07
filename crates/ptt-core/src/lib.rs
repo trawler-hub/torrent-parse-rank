@@ -131,9 +131,24 @@ enum MatchGuard {
     AmbiguousMetadata,
     SitePrefix,
     UnmarkedSeason,
-    BesideMarker(&'static [&'static str]),
+    BesideMarker(&'static [&'static str], MarkerSide),
 }
 
+#[derive(Debug, Clone, Copy)]
+enum MarkerSide {
+    Before,
+    Either,
+}
+
+const RELEASE_MARKERS: &[&str] = &[
+    "quality",
+    "codec",
+    "audio",
+    "hdr",
+    "bit_depth",
+    "network",
+    "complete",
+];
 const PRECEDING_MARKERS: &[&str] = &[
     "resolution",
     "quality",
@@ -282,8 +297,14 @@ impl ParserEngine {
                     MatchGuard::AmbiguousMetadata
                 }
                 ("dubbed", Some(r"\bdual\b(?![ .-]*sub)")) => MatchGuard::AmbiguousMetadata,
+                (
+                    "resolution",
+                    Some(
+                        r"(?<!\d)(480|576|720|1080|2160)(?!\d|[pi](?![a-z])|[ .-]?(?:[KMG][BO]|[KM]BPS|FPS)\b|\*)",
+                    ),
+                ) => MatchGuard::BesideMarker(RELEASE_MARKERS, MarkerSide::Either),
                 ("bit_depth", Some(r"(?<!\d)(8|10|12)[-\.](?=bits?\b)")) => {
-                    MatchGuard::BesideMarker(PRECEDING_MARKERS)
+                    MatchGuard::BesideMarker(PRECEDING_MARKERS, MarkerSide::Before)
                 }
                 ("site", Some(pattern)) if pattern.contains("com|org|net") => {
                     MatchGuard::SitePrefix
@@ -538,23 +559,13 @@ impl ParserEngine {
                 break;
             }
             selected
-        } else if let MatchGuard::BesideMarker(fields) = handler.guard {
+        } else if matches!(handler.guard, MatchGuard::BesideMarker(..)) {
             let recorded = Recorded {
                 original,
                 positions,
                 records: &records[..],
             };
-            let mut selected = None;
-            for captures in regex.captures_iter(title.as_bytes()) {
-                let captures = captures.map_err(|e| ParseError::Regex(e.to_string()))?;
-                if let Some(m) = captures.get(0)
-                    && self.marker_before(title, &recorded, m.start(), fields)?
-                {
-                    selected = Some(captures);
-                    break;
-                }
-            }
-            selected
+            self.first_beside_marker(handler, regex, title, &recorded)?
         } else {
             regex
                 .captures(title.as_bytes())
@@ -698,7 +709,10 @@ impl ParserEngine {
             for capture in regex.captures_iter(title.as_bytes()) {
                 let capture = capture.map_err(|e| ParseError::Regex(e.to_string()))?;
                 let whole = capture.get(0).expect("whole capture");
-                if whole.start() == whole.end() {
+                if whole.start() == whole.end()
+                    || (matches!(handler.guard, MatchGuard::BesideMarker(..))
+                        && whole.start() != m0.start())
+                {
                     continue;
                 }
                 if handler.options.skip_if_first
@@ -753,54 +767,158 @@ impl ParserEngine {
         }))
     }
 
-    fn marker_before(
+    fn first_beside_marker<'t>(
         &self,
-        title: &str,
+        handler: &RuntimeHandler,
+        regex: &PcreRegex,
+        title: &'t str,
         recorded: &Recorded<'_>,
-        start: usize,
-        fields: &[&str],
-    ) -> Result<bool, ParseError> {
-        let separators = |text: &[u8]| {
-            text.iter()
-                .all(|byte| matches!(byte, b' ' | b'.' | b'-' | 0x1f))
+    ) -> Result<Option<pcre2::bytes::Captures<'t>>, ParseError> {
+        let MatchGuard::BesideMarker(fields, side) = handler.guard else {
+            return Ok(None);
         };
-        let original_start = recorded.positions[start];
-        let original = recorded.original.as_bytes();
-        if recorded.records.iter().any(|record| {
-            fields.contains(&record.field.as_str())
-                && record.end <= original_start
-                && separators(&original[record.end..original_start])
-        }) {
-            return Ok(true);
+        let mut candidates = Vec::new();
+        for captures in regex.captures_iter(title.as_bytes()) {
+            candidates.push(captures.map_err(|e| ParseError::Regex(e.to_string()))?);
         }
-        let glued = title[..start].ends_with(char::is_alphanumeric);
-        let probe = [
-            &title[..start],
-            if glued { "\u{1f}" } else { "" },
-            &title[start..],
-        ]
-        .concat();
-        let probe_start = start + usize::from(glued);
+        let glued = |at: usize| {
+            title[..at].ends_with(char::is_alphanumeric)
+                && title[at..].starts_with(char::is_alphanumeric)
+        };
+        let mut cuts: Vec<usize> = candidates
+            .iter()
+            .filter_map(|captures| captures.get(0))
+            .flat_map(|m| [m.start(), m.end()])
+            .filter(|&at| glued(at))
+            .collect();
+        cuts.sort_unstable();
+        cuts.dedup();
+        let mut probe = String::with_capacity(title.len() + cuts.len());
+        let mut copied = 0;
+        for &cut in &cuts {
+            probe.push_str(&title[copied..cut]);
+            probe.push('\u{1f}');
+            copied = cut;
+        }
+        probe.push_str(&title[copied..]);
+        let (starts, ends) = self.marker_edges(&probe, fields)?;
+        let claimed = if handler.name == "resolution" {
+            self.episode_numbers(title)?
+        } else {
+            Vec::new()
+        };
+        let separator = |byte: &u8| matches!(byte, b' ' | b'.' | b'-' | 0x1f);
+        let (probe, original) = (probe.as_bytes(), recorded.original.as_bytes());
+        for captures in candidates {
+            let Some(m) = captures.get(0) else {
+                continue;
+            };
+            let (start, end) = (m.start(), m.end());
+            if claimed.contains(&(start, end)) {
+                continue;
+            }
+            let (original_start, original_end) =
+                (recorded.positions[start], recorded.positions[end - 1] + 1);
+            let mut before = false;
+            let mut after = false;
+            for record in recorded.records {
+                if fields.contains(&record.field.as_str()) {
+                    before |= record.end <= original_start
+                        && original[record.end..original_start].iter().all(separator);
+                    after |= record.start >= original_end
+                        && original[original_end..record.start].iter().all(separator);
+                }
+            }
+            let probe_start = start + cuts.partition_point(|&cut| cut <= start);
+            let probe_end = end + cuts.partition_point(|&cut| cut < end);
+            let left = probe[..probe_start]
+                .iter()
+                .rposition(|byte| !separator(byte))
+                .map_or(0, |at| at + 1);
+            let right = probe[probe_end..]
+                .iter()
+                .position(|byte| !separator(byte))
+                .map_or(probe.len(), |at| probe_end + at);
+            before |= ends[left..=probe_start].contains(&true);
+            after |= starts[probe_end..=right].contains(&true);
+            let glued_before = cuts.binary_search(&start).is_ok();
+            let glued_after = cuts.binary_search(&end).is_ok();
+            let accepted = match side {
+                MarkerSide::Before => before,
+                MarkerSide::Either if glued_before || glued_after => {
+                    (before || !glued_before) && (after || !glued_after)
+                }
+                MarkerSide::Either => before || after,
+            };
+            if accepted {
+                return Ok(Some(captures));
+            }
+        }
+        Ok(None)
+    }
+
+    fn marker_edges(
+        &self,
+        probe: &str,
+        fields: &[&str],
+    ) -> Result<(Vec<bool>, Vec<bool>), ParseError> {
+        let mut starts = vec![false; probe.len() + 1];
+        let mut ends = vec![false; probe.len() + 1];
+        let mut spans = Vec::new();
         for handler in &self.handlers {
             let RuntimeHandlerKind::Regex(regex) = &handler.kind else {
                 continue;
             };
-            if !fields.contains(&handler.name.as_str())
-                || matches!(handler.guard, MatchGuard::BesideMarker(..))
+            if fields.contains(&handler.name.as_str())
+                && !matches!(handler.guard, MatchGuard::BesideMarker(..))
             {
-                continue;
-            }
-            for found in regex.find_iter(probe.as_bytes()) {
-                let found = found.map_err(|e| ParseError::Regex(e.to_string()))?;
-                if found.start() < found.end()
-                    && found.end() <= probe_start
-                    && separators(&probe.as_bytes()[found.end()..probe_start])
-                {
-                    return Ok(true);
+                for found in regex.find_iter(probe.as_bytes()) {
+                    let found = found.map_err(|e| ParseError::Regex(e.to_string()))?;
+                    spans.push((found.start(), found.end()));
                 }
             }
         }
-        Ok(false)
+        for found in SCENE_TAGS_RE.find_iter(probe) {
+            let found = found.map_err(|e| ParseError::Regex(e.to_string()))?;
+            spans.push((found.start(), found.end()));
+        }
+        for (start, end) in spans {
+            if start < end {
+                starts[start] = true;
+                ends[end] = true;
+            }
+        }
+        Ok((starts, ends))
+    }
+
+    fn episode_numbers(&self, title: &str) -> Result<Vec<(usize, usize)>, ParseError> {
+        let mut numbers = Vec::new();
+        for handler in &self.handlers {
+            let RuntimeHandlerKind::Regex(regex) = &handler.kind else {
+                continue;
+            };
+            if handler.name != "episodes" {
+                continue;
+            }
+            for captures in regex.captures_iter(title.as_bytes()) {
+                let captures = captures.map_err(|e| ParseError::Regex(e.to_string()))?;
+                let (Some(whole), Some(number)) = (captures.get(0), captures.get(1)) else {
+                    continue;
+                };
+                if whole.start() > number.start() {
+                    continue;
+                }
+                let word = &title[whole.start()..number.start()];
+                if word
+                    .chars()
+                    .zip(word.chars().skip(1))
+                    .any(|(first, second)| first.is_alphabetic() && second.is_alphabetic())
+                {
+                    numbers.push((number.start(), number.end()));
+                }
+            }
+        }
+        Ok(numbers)
     }
 
     fn apply_function_handler(
@@ -1791,6 +1909,11 @@ static EXPLICIT_EPISODE_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"(?i)\b(?:[st]\d{1,3}(?:[ ._-]*e\d{1,4})?|e(?:p(?:isode)?)?[ ._-]*\d{1,4})\b")
         .expect("valid regex")
 });
+// Release tags that no handler stores, so only a rule beside them can tell they are markers.
+static SCENE_TAGS_RE: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?i)\b(?:HD(?:TV)?[ .-]?LIGHT|LIGHT|MHD|TV[ .-]?RIP[ .-]?HD|UNTOUCHED|UHD|BD)\b")
+        .expect("valid regex")
+});
 static NON_WORD_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"\W+").expect("valid regex"));
 static LATIN_IN_PARENS_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"\(([^()]*)\)").expect("valid regex"));
@@ -2020,12 +2143,29 @@ mod tests {
         "[MPEG-4] Example 2024 1080p",
         "Example.2024.1080i.HDTV.MPEG-2.AC3-GRP",
         "Example - FRENCH - DVD R - MPEG 2 - AC3",
+        "Example - 2016 - WEB-DL 720 - AVC - AAC",
+        "Example-HDTV720.FRENCH.AVC.AAC",
+        "Cobweb.720.2019.DVDRip",
         "Example.2020.FRENCH.HDTV.264-GRP",
         "Example.264.720p",
         "Example.S01.1080p60.hevc-GRP",
         "Example.2014.French.1080p.France5.HDTV.H264",
         "Example.2011.MULTi.1080p.BluRay.H264-ANGERFIST007",
         "Example.2013.Multi.1080p.BluRay.AVC-D5T0",
+        "Example.2020.Blu-Ray.1080.x265",
+        "Example.2020.WebRip720",
+        "Example.2020.mHD-1080.VFF",
+        "Example 2010 BRRIP 1080 MB",
+        "Example.2020.FRENCH.1080.BluRay.x264-GRP",
+        "Example.2020.GERMAN.720.HDTV.x264-GRP",
+        "Example.2019.1080.DSNP.WEB-DL.H264-GRP",
+        "Example.2020.MULTI.mHD-1080.VFF.x264",
+        "Example-GRP720-WEB-2023",
+        "Example.Episode.1080.WEB.x264",
+        "Example 720 Subs German Story 2019 1080 BluRay",
+        "One Piece VOSTFR 1080",
+        "Example.French.1080.Story.2020.BluRay",
+        "Example.2020.VO.WEB.720.H264",
         "Example.Diamond.E32.720p.WEBRip.x264-GRP",
         "ExampleT01E05.Folge5.720p",
         "SENSE8.S01.VOSTFR.WEBRip.x264-GRP",
@@ -2092,6 +2232,9 @@ mod tests {
             "HE-AACv2",
             "MPEG-4",
             "MPEG 2",
+            "WEB-DL 720",
+            "FRENCH.1080.BluRay",
+            "HDTV1080",
             ".264",
             "1080p60",
             "Sense8",
@@ -2174,7 +2317,7 @@ mod tests {
             .iter()
             .filter(|handler| handler.gate.is_active())
             .count();
-        assert_eq!(regex_handlers, 429);
+        assert_eq!(regex_handlers, 430);
         assert!(
             gated_handlers >= 300,
             "only {gated_handlers} of {regex_handlers} regex handlers are gated"
@@ -2189,7 +2332,7 @@ mod tests {
             .filter(|handler| matches!(handler.guard, MatchGuard::BesideMarker(..)))
             .map(|handler| handler.name.as_str())
             .collect();
-        assert_eq!(guarded, ["bit_depth"]);
+        assert_eq!(guarded, ["resolution", "bit_depth"]);
     }
 
     #[test]
