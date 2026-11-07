@@ -2112,7 +2112,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "\\bDTS(?!(.?HD.?Ma(ster)?|.X(?!\\d))).?(HD.?HR|HD)?\\b",
+      "pattern": "\\bDTS(?!(.?HD.?Ma(ster)?|.X(?!\\d)))(?:[^-]|-(?=HD|HRA?\\b|MA\\b|ES\\b))?(HD.?HR|HD)?\\b",
       "flags": 2,
       "transform": "uniq_concat(value('DTS Lossy'))"
     },

@@ -726,6 +726,31 @@ def test_name_ending_in_x264_is_not_a_codec():
 
 
 @pytest.mark.parametrize(
+    ("raw", "group"),
+    [
+        ("Aurora.2020.1080p.BluRay.x264.DTS-GRP", "GRP"),
+        ("Aurora.2020.1080p.BluRay.DTS-GRP.mkv", "GRP"),
+        ("Aurora.2020.1080p.BluRay.DTSx264-GRP", "GRP"),
+        ("Aurora.2020.1080p.BluRay.x264.DTS-HD", None),
+        ("Aurora.2020.1080p.BluRay.x264.DTS-MA", None),
+        ("Aurora.2020.1080p.BluRay.x264.DTS-ES", None),
+        ("Aurora.2020.1080p.BluRay.x264.DTS-HR", None),
+        ("Aurora.2020.1080p.BluRay.x264.DTS-HRA", None),
+    ],
+)
+def test_group_after_a_dts_marker_is_read(raw, group):
+    parsed = parse_title(raw)
+    assert parsed.get("group") == group
+    assert parsed["audio"]
+
+
+def test_channels_glued_to_dts_still_read_dts():
+    parsed = parse_title("Aurora.2020.1080p.DTS7.1")
+    assert parsed["audio"] == ["DTS Lossy"]
+    assert parsed["episodes"] == []
+
+
+@pytest.mark.parametrize(
     ("marker", "resolution"),
     [("1080p60", "1080p"), ("1080p50", "1080p"), ("720p25", "720p"), ("2160p120", "2160p")],
 )
