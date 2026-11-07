@@ -2152,6 +2152,7 @@ mod tests {
         "Example.2014.French.1080p.France5.HDTV.H264",
         "Example.2011.MULTi.1080p.BluRay.H264-ANGERFIST007",
         "Example.2013.Multi.1080p.BluRay.AVC-D5T0",
+        "Example.2019.FRENCH.1080p.HDTV.AC3-S7KO",
         "Example.2020.Blu-Ray.1080.x265",
         "Example.2020.WebRip720",
         "Example.2020.mHD-1080.VFF",
@@ -2317,7 +2318,7 @@ mod tests {
             .iter()
             .filter(|handler| handler.gate.is_active())
             .count();
-        assert_eq!(regex_handlers, 430);
+        assert_eq!(regex_handlers, 431);
         assert!(
             gated_handlers >= 300,
             "only {gated_handlers} of {regex_handlers} regex handlers are gated"

@@ -2891,7 +2891,20 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "\\bs(\\d{1,4})",
+      "pattern": "(?<!-)\\bs(\\d{1,4})",
+      "flags": 2,
+      "transform": "array(integer)"
+    },
+    {
+      "name": "seasons",
+      "options": {
+        "skipIfAlreadyFound": true,
+        "skipFromTitle": false,
+        "skipIfFirst": false,
+        "remove": true
+      },
+      "kind": "regex",
+      "pattern": "\\bs(\\d{1,4})(?!\\d|[a-z]+(?:\\.\\w{2,4})?$)",
       "flags": 2,
       "transform": "array(integer)"
     },

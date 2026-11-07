@@ -406,6 +406,35 @@ def test_explicit_t_season_markers_are_still_read(raw, seasons):
 
 
 @pytest.mark.parametrize(
+    "raw",
+    [
+        "Aurora.2019.FRENCH.HDTV.1080p.AVC.AC3-S7KO",
+        "Aurora.1992.MULTi.1080p.BluRay.REMUX.AVC.DTS.HDMA.5.1-S2A",
+        "Aurora.2020.FRENCH.1080p.HDTV.H264-S4LVE",
+        "Aurora.2020.FRENCH.1080p.HDTV.H264-S4LVE.mkv",
+        "Aurora.2020.FRENCH.1080p.HDTV.H264-S75KO",
+    ],
+)
+def test_group_starting_with_s_and_digits_is_not_a_season(raw):
+    assert parse_title(raw)["seasons"] == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "seasons"),
+    [
+        ("Aurora-S01", [1]),
+        ("Aurora-S01E05", [1]),
+        ("Aurora-S01Bluray.2160p.HEVC", [1]),
+        ("Aurora-S01D02.1080p", [1]),
+        ("Aurora.S04SP1.FRENCH", [4]),
+        ("Aurora.S02B.1080p", [2]),
+    ],
+)
+def test_explicit_s_season_markers_are_still_read(raw, seasons):
+    assert parse_title(raw)["seasons"] == seasons
+
+
+@pytest.mark.parametrize(
     ("raw", "codec"),
     [
         ("Aurora.2022.Multi.BLURAY.1080p.AVC/x264/h.264", "avc"),
