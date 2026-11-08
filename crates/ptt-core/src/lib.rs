@@ -2173,6 +2173,7 @@ mod tests {
         "Example-GRP720-WEB-2023",
         "Example.Episode.1080.WEB.x264",
         "Example 720 Subs German Story 2019 1080 BluRay",
+        "Example.2022.2160p.BluRay.TrueHD.Atmos7.1.x265-GRP",
         "One Piece VOSTFR 1080",
         "Example.French.1080.Story.2020.BluRay",
         "Example.2020.VO.WEB.720.H264",

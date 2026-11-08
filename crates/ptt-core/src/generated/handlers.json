@@ -2034,7 +2034,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "\\b7[\\.\\- ]1(.?ch(annel)?)?\\b",
+      "pattern": "(?<!\\d)7[\\.\\- ]1(.?ch(annel)?)?\\b",
       "flags": 2,
       "transform": "uniq_concat(value('7.1'))"
     },

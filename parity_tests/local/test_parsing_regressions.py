@@ -937,3 +937,23 @@ def test_unmarked_numbers_do_not_override_explicit_structure(raw, title, seasons
     assert data["title"] == title
     assert data["seasons"] == seasons
     assert data["episodes"] == episodes
+
+
+@pytest.mark.parametrize(
+    ("raw", "audio"),
+    [
+        ("Aurora.2022.2160p.BluRay.TrueHD.Atmos7.1.x265-GRP", ["Atmos", "TrueHD"]),
+        ("Aurora.2022.2160p.WEB-DL.DDP7.1.H265-GRP", ["Dolby Digital Plus"]),
+        ("Aurora.2022.1080p.BluRay.DTS-HD.MA7.1.x264-GRP", ["DTS-HD MA"]),
+        ("Aurora.2022.1080i.BluRay.LPCM7.1.AVC", ["PCM"]),
+    ],
+)
+def test_7_1_glued_to_its_audio_codec_is_read(raw, audio):
+    parsed = parse_title(raw)
+    assert parsed["channels"] == ["7.1"]
+    assert parsed["audio"] == audio
+    assert parsed["episodes"] == []
+
+
+def test_number_ending_in_7_1_is_not_a_channel_layout():
+    assert parse_title("Aurora.17.1.2020.1080p.WEB").get("channels") is None
