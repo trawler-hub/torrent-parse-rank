@@ -10,6 +10,11 @@
   <img src="https://img.shields.io/badge/license-GPLv3-blue?style=flat-square" />
 </p>
 
+> **Modified fork.** This repository is a fork of
+> [g0ldyy/torrent-parse-rank](https://github.com/g0ldyy/torrent-parse-rank), based on its
+> commit `e21b3e7` (2026-09-09), with the changes listed in
+> [Changes From Upstream](#changes-from-upstream).
+
 ## Credits
 
 - Upstream PTT reference: https://github.com/dreulavelle/PTT
@@ -19,6 +24,23 @@
 
 This fork retains the upstream licence and attributions. Its version 1.0.0 adds the
 detailed metadata contract below; it is not the upstream PyPI release.
+
+## Changes From Upstream
+
+- A detailed metadata contract: audio and subtitle languages with their regions, refined audio
+  formats, full channel layouts and explicit Dolby Vision profiles (see
+  [Detailed Metadata](#detailed-metadata)).
+- Parser corrections, each covered by tests:
+  - French dub variants: VF2, FR2, Belgian and Quebec French.
+  - Every VOST marker is read as subtitles (`VOST.FR`, `VOST-FR`, `VOSTENG`).
+  - Bit depth from plural or separated markers (`10bits`, `10.Bit`) and from Hi10P.
+  - A bare resolution (`1080`) is read only beside another release marker.
+  - A codec glued to the marker before it (`AC3x264`) and a 7.1 layout glued to its audio
+    codec (`DDP7.1`).
+  - Fewer false episodes and seasons: word endings, codec numbers, frame rates and release
+    group names.
+  - `MPEG-4` is no longer read as the mpeg codec, and the group after a DTS marker is kept.
+  - A date keeps the separator after it, and a language after a date is read as after a year.
 
 ## What You Get
 
