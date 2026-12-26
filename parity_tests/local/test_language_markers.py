@@ -122,3 +122,19 @@ def test_multi_subtitle_list_does_not_consume_separate_audio():
     result = parse_title("Example.2024.1080p.Multi-Subs[English French] VOF")
     assert result["audio_languages"] == ["fr-FR"]
     assert result["subtitle_languages"] == ["multi", "en-US", "fr-FR"]
+
+
+@pytest.mark.parametrize(
+    "raw,title,audio",
+    [
+        ("Le.Flic.se.rebiffe.1974.1080p.BluRay.x264-GRP", "Le Flic se rebiffe", []),
+        ("Karma.Pour.Se.Taire.S01E08.FRENCH.720p.WEB.x264-GRP", "Karma Pour Se Taire", ["fr-FR"]),
+        ("No.se.aceptan.devoluciones.2013.1080p.BluRay.x264-GRP", "No se aceptan devoluciones", []),
+        ("Aurora.SE.S01E03.720p.WEB.H264-GRP", "Aurora", ["sv-SE"]),
+        ("Example.2024.swe.1080p.WEB.H264-GRP", "Example", ["sv-SE"]),
+    ],
+)
+def test_the_word_se_is_not_the_swedish_marker(raw, title, audio):
+    result = parse_title(raw)
+    assert result["title"] == title
+    assert result["audio_languages"] == audio

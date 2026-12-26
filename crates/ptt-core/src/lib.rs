@@ -457,6 +457,11 @@ impl ParserEngine {
                 continue;
             };
 
+            let days = if handler.name == "date" {
+                first_day(&title, match_result.match_index)?
+            } else {
+                None
+            };
             if match_result.remove {
                 let start = match_result.match_index.min(title.len());
                 let end = (match_result.match_index + match_result.match_len).min(title.len());
@@ -472,7 +477,7 @@ impl ParserEngine {
                 && match_result.match_index > 1
                 && match_result.match_index < end_of_title
             {
-                end_of_title = match_result.match_index;
+                end_of_title = days.unwrap_or(match_result.match_index);
                 if handler.name == "date"
                     && let Some(word) = DATE_PREPOSITION_RE
                         .find(&title[..end_of_title])
@@ -662,6 +667,13 @@ impl ParserEngine {
                 }
             }
             MatchGuard::TitleDate => {
+                // A broadcast names its show before its date: "15 août 2001" is a title and its year.
+                if NAMELESS_RE
+                    .is_match(&title[..first_digit(title, m0.start())])
+                    .map_err(|e| ParseError::Regex(e.to_string()))?
+                {
+                    return Ok(None);
+                }
                 // A date written in words before the year of the release names the event it tells.
                 let year = clean_match
                     .rsplit(|c: char| !c.is_ascii_digit())
@@ -815,15 +827,20 @@ impl ParserEngine {
         regex: &PcreRegex,
         title: &'t str,
     ) -> Result<Option<pcre2::bytes::Captures<'t>>, ParseError> {
+        let mut in_title: Vec<&[u8]> = Vec::new();
         for captures in regex.captures_iter(title.as_bytes()) {
             let captures = captures.map_err(|e| ParseError::Regex(e.to_string()))?;
-            let in_title = match captures.get(1) {
-                Some(year) => belongs_to_title(title, year.start(), year.end())?,
-                None => false,
+            let Some(year) = captures.get(1) else {
+                return Ok(Some(captures));
             };
-            if !in_title {
+            let digits = &title.as_bytes()[year.start()..year.end()];
+            if in_title.contains(&digits) {
+                continue;
+            }
+            if !belongs_to_title(title, year.start(), year.end())? {
                 return Ok(Some(captures));
             }
+            in_title.push(digits);
         }
         Ok(None)
     }
@@ -1427,6 +1444,30 @@ fn belongs_to_title(title: &str, start: usize, end: usize) -> Result<bool, Parse
 
 const FIRST_SERIES_YEAR: i64 = 1930;
 
+fn first_digit(title: &str, from: usize) -> usize {
+    title[from..]
+        .find(|c: char| c.is_ascii_digit())
+        .map_or(from, |at| from + at)
+}
+
+/// Find where "29&30 July 2019" starts, when smaller days come before the day of the date.
+fn first_day(title: &str, date: usize) -> Result<Option<usize>, ParseError> {
+    let at = first_digit(title, date);
+    let Some(days) = DAY_LIST_RE
+        .find(&title[..at])
+        .map_err(|e| ParseError::Regex(e.to_string()))?
+    else {
+        return Ok(None);
+    };
+    let ordered = first_integer_transform(&title[at..])
+        .zip(first_integer_transform(days.as_str()))
+        .is_some_and(|(last, first)| 0 < first && first < last && last <= 31);
+    let start = title[..days.start()]
+        .trim_end_matches(|c: char| !c.is_alphanumeric())
+        .len();
+    Ok((ordered && start > 1).then_some(start))
+}
+
 /// Tell "Season 7" and "Film 2", with nothing else between them, from the number of an episode.
 fn numbers_a_part(before: &str) -> Result<bool, ParseError> {
     PART_WORD_RE
@@ -1460,15 +1501,17 @@ pub fn expand_number_range(input: &str) -> Option<Vec<i64>> {
     for next in matches {
         let next = next.ok()?;
         let number = next.as_str().parse::<i64>().ok()?;
-        let separator = &input[previous_end..next.start()];
+        let separator = input[previous_end..next.start()].to_lowercase();
+        let named = |markers: &[&str]| {
+            separator
+                .split(|c: char| !c.is_alphabetic())
+                .any(|word| markers.contains(&word))
+        };
         let is_range = separator.contains(['-', '~', ':', 'à'])
-            || separator.split(|c: char| !c.is_alphabetic()).any(|word| {
-                [
-                    "a", "al", "ao", "ate", "até", "au", "bis", "thru", "to", "tot",
-                ]
-                .iter()
-                .any(|marker| word.eq_ignore_ascii_case(marker))
-            });
+            || named(&[
+                "a", "al", "ao", "ate", "até", "au", "bis", "do", "thru", "til", "till", "to",
+                "tot",
+            ]);
         if is_range {
             let length = number.checked_sub(previous)?;
             if length <= 0 || length > MAX_EXPANDED_RANGE_ITEMS - numbers.len() as i64 {
@@ -1477,13 +1520,8 @@ pub fn expand_number_range(input: &str) -> Option<Vec<i64>> {
             numbers.extend(previous + 1..=number);
         } else {
             let is_list = separator.contains(['&', '+', ',', '/'])
-                || ["s", "e", "ep", "x", "х", "and", "en", "et", "und", "y"]
-                    .iter()
-                    .any(|marker| {
-                        separator
-                            .trim_matches([' ', '.'])
-                            .eq_ignore_ascii_case(marker)
-                    });
+                || named(&["and", "en", "et", "i", "och", "og", "und", "ve", "y"])
+                || ["s", "e", "ep", "x", "х"].contains(&separator.trim_matches([' ', '.']));
             let unmarked = separator.chars().all(|c| c.is_whitespace() || c == '.');
             if (!is_list && !unmarked) || numbers.len() >= MAX_EXPANDED_RANGE_ITEMS as usize {
                 return None;
@@ -1680,7 +1718,22 @@ fn parse_year_2(token: &str) -> Option<i32> {
 
 const MONTH_NAMES: [&[&str]; 12] = [
     &[
-        "january", "jan", "janvier", "janv", "enero", "gennaio", "januar", "januari", "janeiro",
+        "january",
+        "jan",
+        "janvier",
+        "janv",
+        "enero",
+        "gennaio",
+        "januar",
+        "januari",
+        "janeiro",
+        "января",
+        "січня",
+        "stycznia",
+        "ledna",
+        "ocak",
+        "tammikuuta",
+        "ianuarie",
     ],
     &[
         "february",
@@ -1694,17 +1747,121 @@ const MONTH_NAMES: [&[&str]; 12] = [
         "februar",
         "februari",
         "fevereiro",
+        "февраля",
+        "лютого",
+        "lutego",
+        "února",
+        "unora",
+        "şubat",
+        "subat",
+        "helmikuuta",
+        "februarie",
     ],
     &[
-        "march", "mar", "mars", "marzo", "märz", "maerz", "maart", "março", "marco",
+        "march",
+        "mar",
+        "mars",
+        "marzo",
+        "märz",
+        "maerz",
+        "maart",
+        "março",
+        "marco",
+        "марта",
+        "березня",
+        "marca",
+        "března",
+        "brezna",
+        "mart",
+        "maaliskuuta",
+        "martie",
+        "marts",
     ],
-    &["april", "apr", "avril", "avr", "abril", "aprile"],
-    &["may", "mai", "mayo", "maggio", "mei", "maio"],
-    &["june", "jun", "juin", "junio", "giugno", "juni", "junho"],
     &[
-        "july", "jul", "juillet", "juil", "julio", "luglio", "juli", "julho",
+        "april",
+        "apr",
+        "avril",
+        "avr",
+        "abril",
+        "aprile",
+        "апреля",
+        "квітня",
+        "kwietnia",
+        "dubna",
+        "nisan",
+        "huhtikuuta",
+        "aprilie",
     ],
-    &["august", "aug", "août", "aout", "agosto", "augustus"],
+    &[
+        "may",
+        "mai",
+        "mayo",
+        "maggio",
+        "mei",
+        "maio",
+        "мая",
+        "травня",
+        "maja",
+        "května",
+        "kvetna",
+        "mayıs",
+        "mayis",
+        "toukokuuta",
+        "maj",
+    ],
+    &[
+        "june",
+        "jun",
+        "juin",
+        "junio",
+        "giugno",
+        "juni",
+        "junho",
+        "июня",
+        "червня",
+        "czerwca",
+        "června",
+        "cervna",
+        "haziran",
+        "kesäkuuta",
+        "kesakuuta",
+        "iunie",
+    ],
+    &[
+        "july",
+        "jul",
+        "juillet",
+        "juil",
+        "julio",
+        "luglio",
+        "juli",
+        "julho",
+        "июля",
+        "липня",
+        "lipca",
+        "července",
+        "cervence",
+        "temmuz",
+        "heinäkuuta",
+        "heinakuuta",
+        "iulie",
+    ],
+    &[
+        "august",
+        "aug",
+        "août",
+        "aout",
+        "agosto",
+        "augustus",
+        "августа",
+        "серпня",
+        "sierpnia",
+        "srpna",
+        "ağustos",
+        "agustos",
+        "elokuuta",
+        "augusti",
+    ],
     &[
         "september",
         "sept",
@@ -1713,11 +1870,50 @@ const MONTH_NAMES: [&[&str]; 12] = [
         "septiembre",
         "settembre",
         "setembro",
+        "сентября",
+        "вересня",
+        "września",
+        "wrzesnia",
+        "září",
+        "zari",
+        "eylül",
+        "eylul",
+        "syyskuuta",
+        "septembrie",
     ],
     &[
-        "october", "oct", "octobre", "octubre", "ottobre", "oktober", "outubro",
+        "october",
+        "oct",
+        "octobre",
+        "octubre",
+        "ottobre",
+        "oktober",
+        "outubro",
+        "октября",
+        "жовтня",
+        "października",
+        "pazdziernika",
+        "října",
+        "rijna",
+        "ekim",
+        "lokakuuta",
+        "octombrie",
     ],
-    &["november", "nov", "novembre", "noviembre", "novembro"],
+    &[
+        "november",
+        "nov",
+        "novembre",
+        "noviembre",
+        "novembro",
+        "ноября",
+        "листопада",
+        "listopada",
+        "listopadu",
+        "kasım",
+        "kasim",
+        "marraskuuta",
+        "noiembrie",
+    ],
     &[
         "december",
         "dec",
@@ -1727,6 +1923,15 @@ const MONTH_NAMES: [&[&str]; 12] = [
         "dicembre",
         "dezember",
         "dezembro",
+        "декабря",
+        "грудня",
+        "grudnia",
+        "prosince",
+        "aralık",
+        "aralik",
+        "joulukuuta",
+        "decembrie",
+        "desember",
     ],
 ];
 
@@ -2158,13 +2363,21 @@ static EPISODES_WORD_RE: Lazy<Regex> = Lazy::new(|| {
     .expect("valid regex")
 });
 static PART_WORD_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(?i)\b(?:movies?|films?|seasons?|saisons?|stagion[ei]|staffeln?|temporadas?|seizoen(?:en)?)[ .:]*$")
+    Regex::new(r"(?i)\b(?:movies?|films?|seasons?|saisons?|stagion[ei]|staffeln?|temporadas?|seizoen(?:en)?|(?<!\d[ ._-])(?<!\d\. )sezon|s(?:[äa]song|(?:æ|ae)son|esong))[ .:]*$")
         .expect("valid regex")
 });
 static LATER_YEAR_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i)(?<!\w)(?<!episode.)(?:19|20)\d{2}(?!\w)").expect("valid regex"));
-static DATE_PREPOSITION_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(?i)[^\w]+(?:du|le|of|on|del?|el|vom|am|dal|van|op|do|em)$").expect("valid regex")
+static DATE_PREPOSITION_RE: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"(?i)[^\w]+(?:du|le|del?|el|vom|dal|от)$").expect("valid regex"));
+static DAY_LIST_RE: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?i)(?<![\w,/-])(?:\d{1,2}(?: ?[&+] ?|[ .](?:a[lou]?|à|to|till?|bis|tot|et|and|und|y|e|en|og|och)[ .]))+$")
+        .expect("valid regex")
+});
+// A tag in brackets or an article is not the name of a show.
+static NAMELESS_RE: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?i)^\W*(?:(?:\[[^\]]*\]|\([^)]*\))\W*)*(?:(?:the|les?|la|une?|der|die|das|el|il|een|en|ett?|den)\W+)?$")
+        .expect("valid regex")
 });
 static DATE_LINK_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i) (?:de|of) ").expect("valid regex"));
@@ -2598,7 +2811,7 @@ mod tests {
             .iter()
             .filter(|handler| handler.gate.is_active())
             .count();
-        assert_eq!(regex_handlers, 449);
+        assert_eq!(regex_handlers, 451);
         assert!(
             gated_handlers >= 300,
             "only {gated_handlers} of {regex_handlers} regex handlers are gated"

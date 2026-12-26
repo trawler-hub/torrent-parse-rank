@@ -41,6 +41,17 @@ detailed metadata contract below; it is not the upstream PyPI release.
     group names.
   - `MPEG-4` is no longer read as the mpeg codec, and the group after a DTS marker is kept.
   - A date keeps the separator after it, and a language after a date is read as after a year.
+  - Broadcast dates are read after 2019, and with month names in English, French, Spanish,
+    Italian, German, Dutch, Portuguese, Swedish, Danish, Norwegian, Finnish, Polish, Czech,
+    Romanian, Turkish, Russian and Ukrainian.
+  - Season and episode ranges and lists, and ordinal seasons, are read in English, French,
+    Spanish, Italian, German, Dutch and Portuguese (`Saisons 1 à 3`, `Staffel 1 bis 3`, `Terza Stagione`).
+  - Season and episode words, their number before or after them, are read in Polish, Turkish,
+    Swedish, Danish and Norwegian (`Sezon 2 Odcinek 5`, `2. Sezon 5. Bölüm`).
+  - A day and a month that open the name are its title (`22 July (2018)`).
+  - The year of the release is told from a year of the title (`Class of 1984 (1982)`).
+  - A count of episodes (`26 episodes`) marks a complete work, not an episode.
+  - `NF` is read as a whole word only, and the Swedish `SE` in upper case only.
 
 ## What You Get
 

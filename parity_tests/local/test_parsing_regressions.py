@@ -970,6 +970,19 @@ def test_number_ending_in_7_1_is_not_a_channel_layout():
         ("Aurora 1 de março de 2023 720p", "Aurora", "2023-03-01"),
         ("Aurora 5 oktober 2023 DUTCH", "Aurora", "2023-10-05"),
         ("Aurora.24-03-2021.1080p.WEB", "Aurora", "2021-03-24"),
+        ("Аврора 12 марта 2020 WEBRip", "Аврора", "2020-03-12"),
+        ("Aurora 5 maja 2023 PL 720p", "Aurora", "2023-05-05"),
+        ("Аврора 5 травня 2023 720p", "Аврора", "2023-05-05"),
+        ("Aurora 5 mars 2023 SWEDISH 720p", "Aurora", "2023-03-05"),
+        ("Aurora 5 května 2023 CZECH 720p", "Aurora", "2023-05-05"),
+        ("Aurora 5 toukokuuta 2023 FINNISH 720p", "Aurora", "2023-05-05"),
+        ("Aurora 5 martie 2023 720p", "Aurora", "2023-03-05"),
+        ("Aurora 15 MAYIS 2021 720p", "Aurora", "2021-05-15"),
+        ("Dragons.Den.2020.03.12.720p.HDTV", "Dragons Den", "2020-03-12"),
+        ("Aurora.29&30.JUILLET.2019.HDTV.720p", "Aurora", "2019-07-30"),
+        ("Aurora du 19 au 23 novembre 2018 720p", "Aurora", "2018-11-23"),
+        ("Aurora - France 2-15-02-2020 720p", "Aurora - France 2", "2020-02-15"),
+        ("Aurora.Best.of.28.11.2023.1080p.WEB", "Aurora Best of", "2023-11-28"),
     ],
 )
 def test_broadcast_dates_are_read_in_every_language(raw, title, date):
@@ -986,6 +999,10 @@ def test_broadcast_dates_are_read_in_every_language(raw, title, date):
         ("The.Stalker.1979.1080p.BluRay.x264-GRP", "The Stalker", 1979),
         ("Blade.Runner.2049.2017.1080p.BluRay.x264-GRP", "Blade Runner 2049", 2017),
         ("Attack of 13 November 2015 The Inquiry 2025 1080p WEB", None, 2025),
+        ("15.août.2001.TRUEFRENCH.DVDRip.x264-GRP", "15 août", 2001),
+        ("22.July.2018.1080p.WEB.H264-GRP", "22 July", 2018),
+        ("Un.22.Juillet.2018.1080p.WEB.H264-GRP", "Un 22 Juillet", 2018),
+        ("[RMC HD] 22 juillet 2018 1080p WEB", "22 juillet", 2018),
     ],
 )
 def test_the_release_year_is_told_from_a_year_of_the_title(raw, title, year):
@@ -1014,6 +1031,35 @@ def test_the_release_year_is_told_from_a_year_of_the_title(raw, title, year):
         ("Aurora Folgen 1 bis 3 German 720p", [], [1, 2, 3]),
         ("Aurora Capítulos 1 al 3 SPANISH", [], [1, 2, 3]),
         ("Aurora - S01 E15 - 459 (1080p)", [1], [15]),
+        ("Aurora SAISONS 1 À 3 FRENCH", [1, 2, 3], []),
+        ("Aurora Saison 1 (E01 à 03) FRENCH", [1], [1, 2, 3]),
+        ("Aurora Folge 1 und Folge 2 German 720p", [], [1, 2]),
+        ("Aurora Episodes 1-2-3-DVDRip", [], [1, 2, 3]),
+        ("Aurora 6 saisons 78 épisodes FRENCH", [], []),
+        ("Sofia the First Season 2 1080p", [2], []),
+        ("Aurora 2nd Season 05 1080p", [2], [5]),
+        ("Alarm.fuer.Cobra.11.Staffel.5.German.720p", [5], []),
+        ("Aurora 1ère saison FRENCH", [1], []),
+        ("Aurora Temporada 2 Capítulo 5 SPANISH", [2], [5]),
+        ("Aurora Sezon 2 Odcinek 5 PL 1080p", [2], [5]),
+        ("Aurora Säsong 1-3 SWEDISH 1080p", [1, 2, 3], []),
+        ("Aurora Säsong 1 och 2 SWEDISH 1080p", [1, 2], []),
+        ("Aurora Sæson 1 til 3 DANISH 1080p", [1, 2, 3], []),
+        ("Aurora 2. sesong 5. episode NORWEGIAN 1080p", [2], [5]),
+        ("Aurora 2 säsong 5 avsnitt SWEDISH 1080p", [2], [5]),
+        ("Aurora 2. Sezon 5. Bölüm 1080p", [2], [5]),
+        ("Aurora 2.Sezon 5.Bölüm 1080p", [2], [5]),
+        ("Aurora 2. Staffel 5. Folge German 720p", [2], [5]),
+        ("Aurora 2.Staffel 5.Folge German 720p", [2], [5]),
+        ("Aurora S03E04 44. Folge German 720p", [3], [4]),
+        ("Aurora 3x04 44. Folge German 720p", [3], [4]),
+        ("Aurora 2. Sezon 14-16. Bölüm 1080p", [2], [14, 15, 16]),
+        ("Aurora 3rd Season 2nd Part 1080p", [3], []),
+        ("Aurora 2nd Season 5th Episode 1080p", [2], []),
+        ("Aurora première saison 6 épisodes FRENCH", [1], []),
+        ("Sofia the First Season 2 Episode 5 1080p", [2], [5]),
+        ("Aurora Sezon 7 1080p", [7], []),
+        ("Aurora S01E01.E02.et.E03.FRENCH.720p", [1], [1, 2, 3]),
         ("Naruto Season 7 1080p", [7], []),
         ("Naruto - 220 [1080p]", [], [220]),
     ],
@@ -1022,6 +1068,13 @@ def test_season_and_episode_ranges_are_read_in_every_language(raw, seasons, epis
     data = parse_title(raw)
     assert data["seasons"] == seasons
     assert data["episodes"] == episodes
+
+
+def test_a_year_of_the_title_repeated_at_the_end_hides_no_marker():
+    data = parse_title("Paris.Police.1905.S01.SDR.2160p.WEB.H265-GRP (Paris Police 1905)")
+    assert data["title"] == "Paris Police 1905"
+    assert data["hdr"] == ["SDR"]
+    assert "year" not in data
 
 
 @pytest.mark.parametrize(
@@ -1037,3 +1090,12 @@ def test_a_count_of_episodes_is_a_whole_work_not_an_episode(raw):
 def test_a_network_tag_is_a_whole_word():
     assert parse_title("NFL.2024.Week.1.Ravens.Chiefs.1080p.WEB")["title"] == "NFL"
     assert parse_title("Aurora.2022.1080p.NF.WEB-DL.x264-GRP")["network"] == "Netflix"
+
+
+def test_a_word_ending_after_an_accented_letter_holds_no_episode_marker():
+    assert parse_title("La Mariée 1-2 FRENCH DVDRip")["title"] == "La Mariée"
+
+
+def test_a_long_list_of_episodes_is_read_to_its_end():
+    raw = "Aurora E" + " & ".join(str(number) for number in range(1, 41)) + " Bonus"
+    assert parse_title(raw)["episodes"] == list(range(1, 41))

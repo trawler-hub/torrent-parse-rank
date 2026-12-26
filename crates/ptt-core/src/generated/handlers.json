@@ -61,7 +61,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?\\b(?:seasons?|saisons?|stagion[ei]|staffeln?|temporadas?|seizoen(?:en)?)(?:[ .]?:)?[ .]?[([]?(0?1[ .]+-[ .]*\\d{1,2})\\b(?=[)\\]]?[ .]*(?:\\+|[([]?(?:complete|int[ée]gral|collection|pack)))",
+      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?\\b(?:seasons?|saisons?|stagion[ei]|staffeln?|temporadas?|seizoen(?:en)?|(?<!\\d[ ._-])(?<!\\d\\. )sezon|s(?:[äa]song|(?:æ|ae)son|esong))(?:[ .]?:)?[ .]?[([]?(0?1[ .]+-[ .]*\\d{1,2})\\b(?=[)\\]]?[ .]*(?:\\+|[([]?(?:complete|int[ée]gral|collection|pack)))",
       "flags": 2,
       "transform": "range_func"
     },
@@ -827,7 +827,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?:\\W|^)([([]?(?:0?[1-9]|[12][0-9]|3[01])[. ]?(?:st|nd|rd|th|er)?([. \\-/\\\\])(?:(?:de|of)\\2)?(?:septiembre|diciembre|februari?|fevereiro|noviembre|september|septembre|settembre|augustus|december|decembre|dezember|dezembro|dicembre|décembre|febbraio|february|januari?|november|novembre|novembro|setembro|febrero|fevrier|février|gennaio|janeiro|january|janvier|juillet|october|octobre|octubre|oktober|ottobre|outubro|agosto|aprile|august|giugno|luglio|maggio|abril|april|avril|enero|julho|julio|junho|junio|maart|maerz|march|marco|marzo|março|aout|août|fevr|févr|janv|juil|juin|juli|july|june|juni|maio|mars|mayo|märz|sept|apr|aug|avr|dec|feb|jan|jul|jun|mai|mar|may|mei|nov|oct|sep)\\2(?:de\\2)?(?:19[7-9]|20[012])[0-9][)\\]]?)(?=\\W|$)",
+      "pattern": "(?:\\W|^)([([]?(?:0?[1-9]|[12][0-9]|3[01])[. ]?(?:st|nd|rd|th|er)?([. \\-/\\\\])(?:(?:de|of)\\2)?(?:pazdziernika|października|maaliskuuta|marraskuuta|heinakuuta|heinäkuuta|helmikuuta|huhtikuuta|joulukuuta|septembrie|septiembre|tammikuuta|toukokuuta|decembrie|diciembre|februarie|fevereiro|kesakuuta|kesäkuuta|listopada|listopadu|lokakuuta|noiembrie|noviembre|octombrie|september|septembre|settembre|syyskuuta|листопада|augustus|cervence|december|decembre|desember|dezember|dezembro|dicembre|décembre|elokuuta|febbraio|februari|february|ianuarie|kwietnia|november|novembre|novembro|prosince|setembro|sierpnia|stycznia|wrzesnia|września|července|сентября|agustos|aprilie|augusti|ağustos|czerwca|febrero|februar|fevrier|février|gennaio|grudnia|haziran|janeiro|januari|january|janvier|juillet|october|octobre|octubre|oktober|ottobre|outubro|августа|березня|вересня|декабря|октября|февраля|agosto|aprile|aralik|aralık|august|brezna|března|cervna|giugno|januar|kvetna|května|luglio|lutego|maggio|martie|temmuz|června|апреля|грудня|жовтня|квітня|лютого|ноября|серпня|травня|червня|января|abril|april|avril|dubna|enero|eylul|eylül|iulie|iunie|julho|julio|junho|junio|kasim|kasım|ledna|lipca|maart|maerz|marca|march|marco|marts|marzo|março|mayis|mayıs|nisan|rijna|srpna|subat|unora|února|října|şubat|липня|марта|січня|aout|août|ekim|fevr|févr|janv|juil|juin|juli|july|june|juni|maio|maja|mars|mart|mayo|märz|ocak|sept|zari|září|июля|июня|apr|aug|avr|dec|feb|jan|jul|jun|mai|maj|mar|may|mei|nov|oct|sep|мая)\\2(?:de\\2)?(?:19[7-9]|20[012])[0-9][)\\]]?)(?=\\W|$)",
       "flags": 2,
       "transform": "date(['DD MMM YYYY', 'Do MMM YYYY', 'Do MMMM YYYY'])"
     },
@@ -840,7 +840,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?:\\W|^)(\\[?\\]?(?:0?[1-9]|[12][0-9]|3[01])[. ]?(?:st|nd|rd|th|er)?([. \\-\\/\\\\])(?:(?:de|of)\\2)?(?:septiembre|diciembre|februari?|fevereiro|noviembre|september|septembre|settembre|augustus|december|decembre|dezember|dezembro|dicembre|décembre|febbraio|february|januari?|november|novembre|novembro|setembro|febrero|fevrier|février|gennaio|janeiro|january|janvier|juillet|october|octobre|octubre|oktober|ottobre|outubro|agosto|aprile|august|giugno|luglio|maggio|abril|april|avril|enero|julho|julio|junho|junio|maart|maerz|march|marco|marzo|março|aout|août|fevr|févr|janv|juil|juin|juli|july|june|juni|maio|mars|mayo|märz|sept|apr|aug|avr|dec|feb|jan|jul|jun|mai|mar|may|mei|nov|oct|sep)\\2(?:de\\2)?(?:0[1-9]|[0126789][0-9])[\\])]?)(?=\\W|$)",
+      "pattern": "(?:\\W|^)(\\[?\\]?(?:0?[1-9]|[12][0-9]|3[01])[. ]?(?:st|nd|rd|th|er)?([. \\-\\/\\\\])(?:(?:de|of)\\2)?(?:pazdziernika|października|maaliskuuta|marraskuuta|heinakuuta|heinäkuuta|helmikuuta|huhtikuuta|joulukuuta|septembrie|septiembre|tammikuuta|toukokuuta|decembrie|diciembre|februarie|fevereiro|kesakuuta|kesäkuuta|listopada|listopadu|lokakuuta|noiembrie|noviembre|octombrie|september|septembre|settembre|syyskuuta|листопада|augustus|cervence|december|decembre|desember|dezember|dezembro|dicembre|décembre|elokuuta|febbraio|februari|february|ianuarie|kwietnia|november|novembre|novembro|prosince|setembro|sierpnia|stycznia|wrzesnia|września|července|сентября|agustos|aprilie|augusti|ağustos|czerwca|febrero|februar|fevrier|février|gennaio|grudnia|haziran|janeiro|januari|january|janvier|juillet|october|octobre|octubre|oktober|ottobre|outubro|августа|березня|вересня|декабря|октября|февраля|agosto|aprile|aralik|aralık|august|brezna|března|cervna|giugno|januar|kvetna|května|luglio|lutego|maggio|martie|temmuz|června|апреля|грудня|жовтня|квітня|лютого|ноября|серпня|травня|червня|января|abril|april|avril|dubna|enero|eylul|eylül|iulie|iunie|julho|julio|junho|junio|kasim|kasım|ledna|lipca|maart|maerz|marca|march|marco|marts|marzo|março|mayis|mayıs|nisan|rijna|srpna|subat|unora|února|října|şubat|липня|марта|січня|aout|août|ekim|fevr|févr|janv|juil|juin|juli|july|june|juni|maio|maja|mars|mart|mayo|märz|ocak|sept|zari|září|июля|июня|apr|aug|avr|dec|feb|jan|jul|jun|mai|maj|mar|may|mei|nov|oct|sep|мая)\\2(?:de\\2)?(?:0[1-9]|[0126789][0-9])[\\])]?)(?=\\W|$)",
       "flags": 2,
       "transform": "date('DD MMM YY')"
     },
@@ -918,7 +918,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?<=[^SE])(?:(?<![a-z])|(?!.*(?<![a-z\\d])(?:19\\d|20[012])\\d(?!\\d)))[([]?(?!^)(?<!\\d|Cap[. ]?)((?:19\\d|20[012])\\d)(?!\\d|kbps)[)\\]]?",
+      "pattern": "(?<=[^SE])(?:(?<![a-z])|(?<=[a-z])(?!.*(?<![a-z\\d])(?:19\\d|20[012])\\d(?!\\d)))[([]?(?!^)(?<!\\d|Cap[. ]?)((?:19\\d|20[012])\\d)(?!\\d|kbps)[)\\]]?",
       "flags": 2,
       "transform": "integer"
     },
@@ -2654,10 +2654,23 @@
         "skipIfAlreadyFound": true,
         "skipFromTitle": false,
         "skipIfFirst": false,
+        "remove": true
+      },
+      "kind": "regex",
+      "pattern": "(?:\\W|^)(\\d{1,2})[. ]{1,2}(?:staffel|sezon|s(?:[äa]song|(?:æ|ae)son|esong))[ .]+(?=\\d{1,3}\\.?[ .]*(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|episoder|cap[ií]tulos?|folgen?|aflevering(?:en)?|odcin(?:ek|ki|k[oó]w)|avsnitt|afsnit|b[öo]l[üu]m)\\b(?![ .]*\\d{1,3}(?![\\dpi])))",
+      "flags": 2,
+      "transform": "array(integer)"
+    },
+    {
+      "name": "seasons",
+      "options": {
+        "skipIfAlreadyFound": true,
+        "skipFromTitle": false,
+        "skipIfFirst": false,
         "remove": false
       },
       "kind": "regex",
-      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?(?:\\W|^)(\\d{1,2})(?:[. ]?(?:st|nd|rd|th|re|e|[èe]me)|a|\\.(?=[ .]*staffel))[. ]*(?:season|saison|stagione|staffel|seizoen)\\b",
+      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?(?:\\W|^)(\\d{1,2})(?:[. ]?(?:st|nd|rd|th|[èe]?re|nde|e|[èe]me)|a|\\.(?= +(?:staffel|sezon|s(?:[äa]song|(?:æ|ae)son|esong))|staffel(?![ .]*\\d)))[. ]*(?:season|saison|stagione|staffel|seizoen|sezon|s(?:[äa]song|(?:æ|ae)son|esong))\\b(?![ .]{1,2}[1-9](?!\\d|(?:st|nd|rd|th|[èe]?re|nde|e|[èe]me|d)\\b|\\.?[ .]*(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|episoder|cap[ií]tulos?|folgen?|aflevering(?:en)?|odcin(?:ek|ki|k[oó]w)|avsnitt|afsnit|b[öo]l[üu]m)\\b(?![ .]*\\d{1,3}(?![\\dpi]))))",
       "flags": 2,
       "transform": "array(integer)"
     },
@@ -2670,7 +2683,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?<=\\w\\W)(?<!^the\\W)(?<!^la\\W)(?<!^une\\W)(?<!^die\\W)(?<!^el\\W)((?:cinquieme|cinquième|quatrieme|quatrième|troisieme|troisième|deuxieme|deuxième|huitieme|huitième|neuvieme|neuvième|premiere|première|primeira|septieme|septième|terceira|achtste|dixieme|dixième|negende|primera|sechste|seconda|seconde|segunda|septima|settima|seventh|sixieme|sixième|séptima|tercera|zevende|cuarta|decima|dritte|décima|eerste|eighth|fourth|fünfte|neunte|novena|octava|oitava|ottava|quarta|quinta|second|siebte|sétima|tiende|tweede|vierde|vierte|vijfde|zehnte|zweite|achte|derde|erste|fifth|first|ninth|prima|sesta|sexta|sixth|tenth|terza|third|zesde|nona))\\W{1,2}(?:season|saison|stagione|staffel|temporada|seizoen)\\b(?!\\W{1,3}(?:19|20)\\d{2}\\b)",
+      "pattern": "(?<=\\w\\W)(?<!^the\\W)(?<!^la\\W)(?<!^une\\W)(?<!^die\\W)(?<!^el\\W)((?:cinquieme|cinquième|quatrieme|quatrième|troisieme|troisième|deuxieme|deuxième|huitieme|huitième|neuvieme|neuvième|premiere|première|primeira|septieme|septième|terceira|achtste|dixieme|dixième|negende|primera|sechste|seconda|seconde|segunda|septima|settima|seventh|sixieme|sixième|séptima|tercera|zevende|cuarta|decima|dritte|décima|eerste|eighth|fourth|fünfte|neunte|novena|octava|oitava|ottava|quarta|quinta|second|siebte|sétima|tiende|tweede|vierde|vierte|vijfde|zehnte|zweite|achte|derde|erste|fifth|first|ninth|prima|sesta|sexta|sixth|tenth|terza|third|zesde|nona))\\W{1,2}(?:season|saison|stagione|staffel|temporada|seizoen)\\b(?![ .]{1,2}[1-9](?!\\d|(?:st|nd|rd|th|[èe]?re|nde|e|[èe]me|d)\\b|\\.?[ .]*(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|episoder|cap[ií]tulos?|folgen?|aflevering(?:en)?|odcin(?:ek|ki|k[oó]w)|avsnitt|afsnit|b[öo]l[üu]m)\\b(?![ .]*\\d{1,3}(?![\\dpi]))))(?!\\W{1,3}(?:19|20)\\d{2}\\b)",
       "flags": 2,
       "transform": "array(ordinal)"
     },
@@ -2683,7 +2696,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?\\b(?:seasons?|saisons?|stagion[ei]|staffeln?|temporadas?|seizoen(?:en)?)(?:[ .]?:)?[ .]?[([]?(\\d{1,2}(?:[ .]*(?:~|à)[ .]*|[ .]+(?:al?|au|to|thru|bis|at[ée]|tot)[ .]+)\\d{1,2})\\b[)\\]]?(?![ .]*(?:\\d|oav|ova|ona|films?\\b|movies?\\b|sp[ée]cia|bonus|hors\\b|(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)\\b))",
+      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?\\b(?:seasons?|saisons?|stagion[ei]|staffeln?|temporadas?|seizoen(?:en)?|(?<!\\d[ ._-])(?<!\\d\\. )sezon|s(?:[äa]song|(?:æ|ae)son|esong))(?:[ .]?:)?[ .]?[([]?(\\d{1,2}(?:[ .]*(?:~|à)[ .]*|[ .]+(?:a[lo]?|au|to|thru|bis|at[ée]|tot|till?|do)[ .]+)\\d{1,2})\\b[)\\]]?(?![ .]*(?:\\d|oav|ova|ona|films?\\b|movies?\\b|sp[ée]cia|bonus|hors\\b|(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)\\b))",
       "flags": 2,
       "transform": "range_func"
     },
@@ -2696,7 +2709,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?\\b(?:seasons?|saisons?|stagion[ei]|staffeln?|temporadas?|seizoen(?:en)?)(?:[ .]?:)?[ .]?[([]?(\\d{1,2}(?:(?:[ .]*[&+][ .]*|[ .]+(?:et|and|und|y|en)[ .]+)\\d{1,2})+)\\b[)\\]]?(?![ .]*(?:\\d|oav|ova|ona|films?\\b|movies?\\b|sp[ée]cia|bonus|hors\\b|(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)\\b))",
+      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?\\b(?:seasons?|saisons?|stagion[ei]|staffeln?|temporadas?|seizoen(?:en)?|(?<!\\d[ ._-])(?<!\\d\\. )sezon|s(?:[äa]song|(?:æ|ae)son|esong))(?:[ .]?:)?[ .]?[([]?(\\d{1,2}(?:(?:[ .]*[&+][ .]*|[ .]+(?:et|and|und|y|en|och|og|i|ve)[ .]+)\\d{1,2})+)\\b[)\\]]?(?![ .]*(?:\\d|oav|ova|ona|films?\\b|movies?\\b|sp[ée]cia|bonus|hors\\b|(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)\\b))",
       "flags": 2,
       "transform": "range_func"
     },
@@ -2709,7 +2722,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?\\b(?:seasons?|saisons?|stagion[ei]|staffeln?|temporadas?|seizoen(?:en)?)(?:[ .]?:)?[ .]?[([]?((?:0\\d(?:-\\d{2})+|[1-9]\\d?(?:-[1-9]\\d?)+))(?![\\d-])[)\\]]?(?![ .]*(?:\\d|oav|ova|ona|films?\\b|movies?\\b|sp[ée]cia|bonus|hors\\b|(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)\\b))",
+      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?\\b(?:seasons?|saisons?|stagion[ei]|staffeln?|temporadas?|seizoen(?:en)?|(?<!\\d[ ._-])(?<!\\d\\. )sezon|s(?:[äa]song|(?:æ|ae)son|esong))(?:[ .]?:)?[ .]?[([]?((?:0\\d(?:-\\d{2})+|[1-9]\\d?(?:-[1-9]\\d?)+))(?![\\d-])[)\\]]?(?![ .]*(?:\\d|oav|ova|ona|films?\\b|movies?\\b|sp[ée]cia|bonus|hors\\b|(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)\\b))",
       "flags": 2,
       "transform": "range_func"
     },
@@ -2722,7 +2735,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?\\b(?:seasons|saisons|stagioni|staffeln|temporadas|seizoenen)(?:[ .]?:)?[ .]?[([]?(\\d{1,2}(?: - \\d{1,2}|(?:(?:[ .]*[&+,/][ .]*|[ .]+(?:et|and|und|y|en|e)[ .]+)\\d{1,2})+))\\b[)\\]]?(?![ .]*(?:\\d|oav|ova|ona|films?\\b|movies?\\b|sp[ée]cia|bonus|hors\\b|(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)\\b))",
+      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?\\b(?:seasons|saisons|stagioni|staffeln|temporadas|seizoenen)(?:[ .]?:)?[ .]?[([]?(\\d{1,2}(?: - \\d{1,2}|(?:(?:[ .]*[&+,/][ .]*|[ .]+(?:et|and|und|y|en|e|och|og|i|ve)[ .]+)\\d{1,2})+))\\b[)\\]]?(?![ .]*(?:\\d|oav|ova|ona|films?\\b|movies?\\b|sp[ée]cia|bonus|hors\\b|(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)\\b))",
       "flags": 2,
       "transform": "range_func"
     },
@@ -2787,7 +2800,7 @@
         "remove": false
       },
       "kind": "regex",
-      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?(?:saisons?|seizoen|season|staffel|stagione|series|temp(?:orada)?):?[. ]?(\\d{1,2})\\b",
+      "pattern": "(?:(?:\\bthe\\W)?\\bcomplete\\W)?(?:saison|saisons(?!:?[. ]?\\d{1,2}[ .]*(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)\\b)|seizoen|season|staffel|stagione|series|temp(?:orada)?|s(?:[äa]song|(?:æ|ae)son|esong)|(?<!\\d[ ._-])(?<!\\d\\. )\\bsezon):?[. ]?(\\d{1,2})\\b",
       "flags": 2,
       "transform": "array(integer)"
     },
@@ -3060,7 +3073,7 @@
         "remove": false
       },
       "kind": "regex",
-      "pattern": "(?<![a-z])(?:[ée]pisodes|epis[oó]dios|episodi|cap[ií]tulos|folgen|afleveringen)[ .:]*[([]?(\\d{1,4}(?:[ .]*-[ .]*|(?:[ .]*(?:~|à)[ .]*|[ .]+(?:al?|au|to|thru|bis|at[ée]|tot)[ .]+))(?:(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)[ .]?)?(?!(?:19|20)\\d{2}(?!\\d)|(?:480|576|720|1080|1440|2160)(?!\\d))\\d{1,4}(?![\\dpi]))",
+      "pattern": "(?<![^\\W\\d_])(?:[ée]pisodes|epis[oó]dios|episodi|cap[ií]tulos|folgen|afleveringen)[ .:]*[([]?(\\d{1,4}(?:[ .]*-[ .]*|(?:[ .]*(?:~|à)[ .]*|[ .]+(?:a[lo]?|au|to|thru|bis|at[ée]|tot|till?|do)[ .]+))(?:(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)[ .]?)?(?!(?:19|20)\\d{2}(?!\\d)|(?:480|576|720|1080|1440|2160)(?!\\d))\\d{1,4}(?![\\dpi]|-\\d))",
       "flags": 2,
       "transform": "range_func"
     },
@@ -3073,7 +3086,7 @@
         "remove": false
       },
       "kind": "regex",
-      "pattern": "(?<![a-z])(?:[ée]pisodes|epis[oó]dios|episodi|cap[ií]tulos|folgen|afleveringen)[ .:]*[([]?(\\d{1,4}(?:(?:[ .]*[&+,/][ .]*|[ .]+(?:et|and|und|y|en|e)[ .]+)(?!(?:19|20)\\d{2}(?!\\d)|(?:480|576|720|1080|1440|2160)(?!\\d))\\d{1,4}(?![\\dpi]))+)",
+      "pattern": "(?<![^\\W\\d_])(?:[ée]pisodes|epis[oó]dios|episodi|cap[ií]tulos|folgen|afleveringen)[ .:]*[([]?(\\d{1,4}(?:(?:[ .]*[&+,/][ .]*|[ .]+(?:et|and|und|y|en|e|och|og|i|ve)[ .]+)(?!(?:19|20)\\d{2}(?!\\d)|(?:480|576|720|1080|1440|2160)(?!\\d))\\d{1,4}(?![\\dpi]))+)",
       "flags": 2,
       "transform": "range_func"
     },
@@ -3086,7 +3099,7 @@
         "remove": false
       },
       "kind": "regex",
-      "pattern": "(?<![a-z])(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)[ .:#-]*(\\d{1,4}(?:(?:[ .]?-|(?:[ .]*(?:~|à)[ .]*|[ .]+(?:al?|au|to|thru|bis|at[ée]|tot)[ .]+))(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)[ .]?\\d{1,4})+)(?!\\d)",
+      "pattern": "(?<![^\\W\\d_])(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)[ .:#-]*(\\d{1,4}(?:(?:[ .]?-|(?:[ .]*(?:~|à)[ .]*|[ .]+(?:a[lo]?|au|to|thru|bis|at[ée]|tot|till?|do)[ .]+))(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)[ .]?\\d{1,4})+)(?!\\d)",
       "flags": 2,
       "transform": "range_func"
     },
@@ -3099,7 +3112,7 @@
         "remove": false
       },
       "kind": "regex",
-      "pattern": "(?<![a-z])(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)[ .:#-]*(\\d{1,4}(?:[ .]?-|(?:[ .]*(?:~|à)[ .]*|[ .]+(?:al?|au|to|thru|bis|at[ée]|tot)[ .]+))(?!(?:19|20)\\d{2}(?!\\d)|(?:480|576|720|1080|1440|2160)(?!\\d))\\d{1,4}(?![\\dpi]))(?=[ .,_-]*(?:$|[\\[(]|(?:true|sub)?french|vost|v[fo]\\w?\\b|multi|german|ita(?:lian)?\\b|spanish|dual|\\d{3,4}[pi]\\b|web|hdtv|hdrip|tv|dvd|b[dr]rip|blu|[hx]26|hevc|xvid|divx|\\w{2,4}$))",
+      "pattern": "(?<![^\\W\\d_])(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)[ .:#-]*(\\d{1,4}(?:[ .]?-|(?:[ .]*(?:~|à)[ .]*|[ .]+(?:a[lo]?|au|to|thru|bis|at[ée]|tot|till?|do)[ .]+))(?!(?:19|20)\\d{2}(?!\\d)|(?:480|576|720|1080|1440|2160)(?!\\d))\\d{1,4}(?![\\dpi]|-\\d))(?=[ .,_-]*(?:$|[\\[()\\]]|(?:true|sub)?french|vost|v[fo]\\w?\\b|multi|german|ita(?:lian)?\\b|spanish|dual|\\d{3,4}[pi]\\b|web|hdtv|hdrip|tv|dvd|b[dr]rip|blu|[hx]26|hevc|xvid|divx|\\w{2,4}$))",
       "flags": 2,
       "transform": "range_func"
     },
@@ -3112,7 +3125,7 @@
         "remove": false
       },
       "kind": "regex",
-      "pattern": "(?<![a-z])(?:ep|[ée]pisode|epis[oó]dio|cap[ií]tulo|folge|aflevering)[ .:#-]*(\\d{1,4}[ .]+-[ .]+(?!(?:19|20)\\d{2}(?!\\d)|(?:480|576|720|1080|1440|2160)(?!\\d))\\d{1,4}(?![\\dpi]))(?=[ .,_-]*(?:$|[\\[(]|(?:true|sub)?french|vost|v[fo]\\w?\\b|multi|german|ita(?:lian)?\\b|spanish|dual|\\d{3,4}[pi]\\b|web|hdtv|hdrip|tv|dvd|b[dr]rip|blu|[hx]26|hevc|xvid|divx|\\w{2,4}$))",
+      "pattern": "(?<![^\\W\\d_])(?:ep|[ée]pisode|epis[oó]dio|cap[ií]tulo|folge|aflevering)[ .:#-]*(\\d{1,4}[ .]+-[ .]+(?!(?:19|20)\\d{2}(?!\\d)|(?:480|576|720|1080|1440|2160)(?!\\d))\\d{1,4}(?![\\dpi]))(?=[ .,_-]*(?:$|[\\[()\\]]|(?:true|sub)?french|vost|v[fo]\\w?\\b|multi|german|ita(?:lian)?\\b|spanish|dual|\\d{3,4}[pi]\\b|web|hdtv|hdrip|tv|dvd|b[dr]rip|blu|[hx]26|hevc|xvid|divx|\\w{2,4}$))",
       "flags": 2,
       "transform": "range_func"
     },
@@ -3125,7 +3138,7 @@
         "remove": false
       },
       "kind": "regex",
-      "pattern": "(?<![a-z])(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)[ .:#-]*(\\d{1,4}(?:(?:[ .]*[&+][ .]*|[ .]+(?:et|and|und|y|en)[ .]+)(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)?[ .]?(?!(?:19|20)\\d{2}(?!\\d)|(?:480|576|720|1080|1440|2160)(?!\\d))\\d{1,4}(?![\\dpi]))+)(?=[ .,_-]*(?:$|[\\[(]|(?:true|sub)?french|vost|v[fo]\\w?\\b|multi|german|ita(?:lian)?\\b|spanish|dual|\\d{3,4}[pi]\\b|web|hdtv|hdrip|tv|dvd|b[dr]rip|blu|[hx]26|hevc|xvid|divx|\\w{2,4}$))",
+      "pattern": "(?<![^\\W\\d_])(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)[ .:#-]*(\\d{1,4}(?:[ .]{1,2}(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)[ .]?\\d{1,4})*(?:(?:[ .]*[&+][ .]*|[ .]+(?:et|and|und|y|en|och|og|i|ve)[ .]+)(?:(?:e|eps?|[ée]pisodes?|epis[oó]dios?|episodi[oe]?|cap[ií]tulos?|folgen?|aflevering(?:en)?)[ .]?)?(?!(?:19|20)\\d{2}(?!\\d)|(?:480|576|720|1080|1440|2160)(?!\\d))\\d{1,4}(?![\\dpi]))+)(?=[ .,_-]*(?:$|[\\[()\\]]|(?:true|sub)?french|vost|v[fo]\\w?\\b|multi|german|ita(?:lian)?\\b|spanish|dual|\\d{3,4}[pi]\\b|web|hdtv|hdrip|tv|dvd|b[dr]rip|blu|[hx]26|hevc|xvid|divx|\\w{2,4}$))",
       "flags": 2,
       "transform": "range_func"
     },
@@ -3138,7 +3151,7 @@
         "remove": false
       },
       "kind": "regex",
-      "pattern": "\\b(?:(?:season|saison|stagione|staffel|temporada|seizoen)[ .]?\\d{1,2}[ .]+-[ .]+|\\d{1,2}[ .]?(?:st|nd|rd|th|e|[èe]me)[ .]+(?:season|saison|stagione|staffel|temporada|seizoen)[ .]+(?:-[ .]+)?)(\\d{2,3})(?!\\d|[ .]?(?:hd|bd|web))(?=[ .,_-]*(?:$|[\\[(]|(?:true|sub)?french|vost|v[fo]\\w?\\b|multi|german|ita(?:lian)?\\b|spanish|dual|\\d{3,4}[pi]\\b|web|hdtv|hdrip|tv|dvd|b[dr]rip|blu|[hx]26|hevc|xvid|divx|\\w{2,4}$))",
+      "pattern": "\\b(?:(?:season|saison|stagione|staffel|temporada|seizoen)[ .]?\\d{1,2}[ .]+-[ .]+|\\d{1,2}[ .]?(?:st|nd|rd|th|[èe]?re|nde|e|[èe]me)[ .]+(?:season|saison|stagione|staffel|temporada|seizoen)[ .]+(?:-[ .]+)?)(\\d{2,3})(?!\\d|[ .]?(?:hd|bd|web))(?=[ .,_-]*(?:$|[\\[()\\]]|(?:true|sub)?french|vost|v[fo]\\w?\\b|multi|german|ita(?:lian)?\\b|spanish|dual|\\d{3,4}[pi]\\b|web|hdtv|hdrip|tv|dvd|b[dr]rip|blu|[hx]26|hevc|xvid|divx|\\w{2,4}$))",
       "flags": 2,
       "transform": "array(integer)"
     },
@@ -3151,7 +3164,7 @@
         "remove": false
       },
       "kind": "regex",
-      "pattern": "(?:\\b(?:(?:season|saison|stagione|staffel|temporada|seizoen)|s)[ .]?\\d{1,2}[ .]+-?[ .]*|[([])(\\d{1,4}(?:[ .]*(?:~|à)[ .]*|[ .]+(?:al?|au|to|thru|bis|at[ée]|tot)[ .]+)(?!(?:19|20)\\d{2}(?!\\d)|(?:480|576|720|1080|1440|2160)(?!\\d))\\d{1,4}(?![\\dpi]))(?=[ .,_-]*(?:$|[\\[(]|(?:true|sub)?french|vost|v[fo]\\w?\\b|multi|german|ita(?:lian)?\\b|spanish|dual|\\d{3,4}[pi]\\b|web|hdtv|hdrip|tv|dvd|b[dr]rip|blu|[hx]26|hevc|xvid|divx|\\w{2,4}$))",
+      "pattern": "(?:\\b(?:(?:season|saison|stagione|staffel|temporada|seizoen)|s)[ .]?\\d{1,2}[ .]+-?[ .]*|[([])(\\d{1,4}(?:[ .]*(?:~|à)[ .]*|[ .]+(?:al?|au|to|thru|bis|at[ée]|tot)[ .]+)(?!(?:19|20)\\d{2}(?!\\d)|(?:480|576|720|1080|1440|2160)(?!\\d))\\d{1,4}(?![\\dpi]))(?=[ .,_-]*(?:$|[\\[()\\]]|(?:true|sub)?french|vost|v[fo]\\w?\\b|multi|german|ita(?:lian)?\\b|spanish|dual|\\d{3,4}[pi]\\b|web|hdtv|hdrip|tv|dvd|b[dr]rip|blu|[hx]26|hevc|xvid|divx|\\w{2,4}$))",
       "flags": 2,
       "transform": "range_func"
     },
@@ -3424,7 +3437,7 @@
         "remove": false
       },
       "kind": "regex",
-      "pattern": "(?:\\b[ée]p?(?:isode)?|(?<=[a-z\\d])(?-i:[EÉ])pisode|[Ээ]пизод|[Сс]ер(?:ии|ия|\\.)?|cap(?:itulo)?|epis[oó]dio|epizod[ae]?|\\bfolge)[. ]?[-:#№]?[. ]?(\\d{1,4})(?:[abc]|v0?[1-4]|\\W|$|(?=hdtv|web|dvd))",
+      "pattern": "(?:\\b[ée]p?(?:isode)?|(?<=[a-z\\d])(?-i:[EÉ])pisode|[Ээ]пизод|[Сс]ер(?:ии|ия|\\.)?|cap(?:[ií]tulo)?|epis[oó]dio|epizod[ae]?|\\bfolge|\\bodcinek|\\bavsnitt|\\bafsnit|\\baflevering|\\bb[öo]l[üu]m)[. ]?[-:#№]?[. ]?(\\d{1,4})(?:[abc]|v0?[1-4]|\\W|$|(?=hdtv|web|dvd))",
       "flags": 2,
       "transform": "array(integer)"
     },
@@ -3452,6 +3465,19 @@
       "kind": "regex",
       "pattern": "(?:\\D|^)\\d{1,2}[. ]?[xх][. ]?(\\d{1,3})(?:[abc]|v0?[1-4]|\\D|$)",
       "flags": 0,
+      "transform": "array(integer)"
+    },
+    {
+      "name": "episodes",
+      "options": {
+        "skipIfAlreadyFound": true,
+        "skipFromTitle": false,
+        "skipIfFirst": false,
+        "remove": false
+      },
+      "kind": "regex",
+      "pattern": "(?<!-)\\b(\\d{1,3})\\. +(?:folge|b[öo]l[üu]m|odcinek|avsnitt|afsnit|episode)\\b(?![ .]*\\d{1,3}(?![\\dpi]))",
+      "flags": 2,
       "transform": "array(integer)"
     },
     {
@@ -4917,7 +4943,7 @@
         "remove": false
       },
       "kind": "regex",
-      "pattern": "\\b(?:SE|swe|swesubs?|sv(?:ensk)?|nordic)\\b",
+      "pattern": "\\b(?:(?-i:SE)|swe|swesubs?|sv(?:ensk)?|nordic)\\b",
       "flags": 2,
       "transform": "uniq_concat(value('sv'))"
     },
