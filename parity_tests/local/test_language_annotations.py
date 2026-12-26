@@ -37,13 +37,13 @@ def test_regional_and_short_code_translation(languages, expected):
 @pytest.mark.parametrize("annotation", ["(SDH)", "(Forced)", "[SDH]", "{SDH}", "SDH"])
 @pytest.mark.parametrize("separator", [" ", ".", "_"])
 def test_subtitle_prefix_is_not_a_release_group(language, tag, annotation, separator):
-    title = f"[{language}{separator}{annotation}] Dune.2021.1080p.JAPANESE"
+    title = f"[{language}{separator}{annotation}] Aurora.2021.1080p.JAPANESE"
     result = parse_title(title)
     assert result["audio_languages"] == ["ja-JP"]
     assert result["subtitle_languages"] == [tag]
     assert result.get("group") is None
     assert result.get("site") is None
-    assert result["title"] == "Dune"
+    assert result["title"] == "Aurora"
     assert parse(title).group is None
 
 
@@ -63,7 +63,7 @@ def test_subtitle_prefix_is_not_a_release_group(language, tag, annotation, separ
     ],
 )
 def test_group_controls_are_preserved(prefix, expected):
-    result = parse_title(prefix + " Dune.2021.1080p.JAPANESE")
+    result = parse_title(prefix + " Aurora.2021.1080p.JAPANESE")
     assert result.get("group") == expected
 
 
@@ -71,7 +71,7 @@ def test_group_controls_are_preserved(prefix, expected):
     "marker", ["VFQ", "VFF", "VOF", "LATINO", "BENGALI", "MULTi", "Multi-Subs"]
 )
 def test_standard_parsing_and_rtn_use_identical_languages(marker):
-    title = f"Dune.2021.1080p.{marker}.BluRay"
+    title = f"Aurora.2021.1080p.{marker}.BluRay"
     result = parse_title(title)
     dto = parse(title)
     assert dto.audio_languages == result["audio_languages"]
@@ -81,16 +81,16 @@ def test_standard_parsing_and_rtn_use_identical_languages(marker):
 @pytest.mark.parametrize("language", ["fr-CA", "en-US", "en-AU", "en-NZ"])
 @pytest.mark.parametrize("annotation", ["[SDH]", "(SDH)", "{Forced}"])
 def test_labelled_language_region_is_not_a_country(language, annotation):
-    result = parse_title(f"[{language} {annotation}] Dune.2021.1080p.JAPANESE")
-    assert result["title"] == "Dune"
+    result = parse_title(f"[{language} {annotation}] Aurora.2021.1080p.JAPANESE")
+    assert result["title"] == "Aurora"
     assert result.get("country") is None
     assert result["subtitle_languages"] == [language]
 
 
 @pytest.mark.parametrize("language,country", [("fr-CA", "US"), ("en-US", "UK"), ("en-AU", "NZ")])
 def test_real_country_after_labelled_language_is_still_found(language, country):
-    result = parse_title(f"[{language} [SDH]] The.Office.{country}.S01E01.1080p.JAPANESE")
-    assert result["title"] == "The Office"
+    result = parse_title(f"[{language} [SDH]] Aurora.{country}.S01E01.1080p.JAPANESE")
+    assert result["title"] == "Aurora"
     assert result["country"] == country
     assert result["seasons"] == [1]
     assert result["episodes"] == [1]
@@ -99,13 +99,13 @@ def test_real_country_after_labelled_language_is_still_found(language, country):
 
 @pytest.mark.parametrize("country", ["US", "UK", "AU", "NZ", "CA"])
 def test_unlabelled_country_keeps_native_behavior(country):
-    result = parse_title(f"The.Office.{country}.S01E01.1080p")
-    assert result["title"] == "The Office"
+    result = parse_title(f"Aurora.{country}.S01E01.1080p")
+    assert result["title"] == "Aurora"
     assert result["country"] == country
 
 
 def test_region_inside_real_group_is_not_filtered():
-    result = parse_title("[CA-Team] Dune.2021.1080p")
-    assert result["title"] == "Dune"
+    result = parse_title("[CA-Team] Aurora.2021.1080p")
+    assert result["title"] == "Aurora"
     assert result["country"] == "CA"
     assert result["group"] == "CA-Team"

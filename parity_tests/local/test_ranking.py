@@ -17,7 +17,7 @@ from RTN.ranker import (
 
 
 def test_audio_language_input_name():
-    data = ParsedData(raw_title="Amelie", audio_languages=["fr-CA"])
+    data = ParsedData(raw_title="Aurora", audio_languages=["fr-CA"])
     assert data.audio_languages == ["fr-CA"]
     for by_alias in (False, True):
         output = data.model_dump(by_alias=by_alias)
@@ -29,11 +29,11 @@ def test_audio_language_input_name():
 
 def test_removed_input_names_do_not_populate_metadata():
     with pytest.raises(ValueError):
-        ParsedData(raw_title="Amelie", languages=["fr-FR"], _3d=True)
+        ParsedData(raw_title="Aurora", languages=["fr-FR"], _3d=True)
 
 
 def test_audio_language_updates_use_the_result_field():
-    data = ParsedData(raw_title="Amelie", audio_languages=["fr-CA"])
+    data = ParsedData(raw_title="Aurora", audio_languages=["fr-CA"])
     data.audio_languages.append("en-US")
     assert data.audio_languages == ["fr-CA", "en-US"]
     data.audio_languages = ["ja-JP"]
@@ -57,30 +57,33 @@ def test_audio_language_schema_and_settings_are_separate():
 @pytest.mark.parametrize(
     "title, expected",
     [
-        ("Amelie.2001.1080p.VFQ.BluRay", {"audio_languages": ["fr-CA"]}),
-        ("Amelie.2001.1080p.VFF.BluRay", {"audio_languages": ["fr-FR"]}),
-        ("Amelie.2001.1080p.VOF.BluRay", {"audio_languages": ["fr-FR"]}),
+        ("Aurora.2001.1080p.VFQ.BluRay", {"audio_languages": ["fr-CA"]}),
+        ("Aurora.2001.1080p.VFF.BluRay", {"audio_languages": ["fr-FR"]}),
+        ("Aurora.2001.1080p.VOF.BluRay", {"audio_languages": ["fr-FR"]}),
         (
-            "Naruto.S01E01.1080p.JAPANESE.VOSTFR",
+            "Aurora.S01E01.1080p.JAPANESE.VOSTFR",
             {"audio_languages": ["ja-JP"], "subtitle_languages": ["fr-FR"]},
         ),
         (
-            "Naruto.S01E01.1080p.JAPANESE.VOSTA",
+            "Aurora.S01E01.1080p.JAPANESE.VOSTA",
             {"audio_languages": ["ja-JP"], "subtitle_languages": ["en-US"]},
         ),
-        ("Naruto.S01E01.1080p.MULTi", {"audio_languages": ["multi"]}),
+        ("Aurora.S01E01.1080p.MULTi", {"audio_languages": ["multi"]}),
         (
-            "Naruto.S01E01.1080p.Multi-Subs",
+            "Aurora.S01E01.1080p.Multi-Subs",
             {"audio_languages": [], "subtitle_languages": ["multi"]},
         ),
-        ("Dune.2021.2160p.BluRay.DTS-HD.MA.7.1.4", {"audio": ["DTS-HD MA"], "channels": ["7.1.4"]}),
-        ("Dune.2021.1080p.BluRay.HE-AACv2", {"audio": ["HE-AACv2"]}),
-        ("Dune.2021.2160p.BluRay.HDR10", {"hdr": ["HDR10"]}),
-        ("Dune.2021.2160p.BluRay.HLG", {"hdr": ["HLG"]}),
-        ("Dune.2021.2160p.BluRay.DV.Profile.8.1", {"dolby_vision_profiles": ["8.1"]}),
-        ("Avatar.2009.1080p.BluRay.3D", {"three_d": True}),
-        ("Dune.2021.1080p.EXTENDED.REMASTERED", {"extended": True, "remastered": True}),
-        ("Better.Call.Saul.S03E04.CONVERT.720p.WEB.h264-TBS", {"converted": True}),
+        (
+            "Aurora.2021.2160p.BluRay.DTS-HD.MA.7.1.4",
+            {"audio": ["DTS-HD MA"], "channels": ["7.1.4"]},
+        ),
+        ("Aurora.2021.1080p.BluRay.HE-AACv2", {"audio": ["HE-AACv2"]}),
+        ("Aurora.2021.2160p.BluRay.HDR10", {"hdr": ["HDR10"]}),
+        ("Aurora.2021.2160p.BluRay.HLG", {"hdr": ["HLG"]}),
+        ("Aurora.2021.2160p.BluRay.DV.Profile.8.1", {"dolby_vision_profiles": ["8.1"]}),
+        ("Aurora.2009.1080p.BluRay.3D", {"three_d": True}),
+        ("Aurora.2021.1080p.EXTENDED.REMASTERED", {"extended": True, "remastered": True}),
+        ("Aurora.S03E04.CONVERT.720p.WEB.h264-TBS", {"converted": True}),
     ],
 )
 def test_metadata_round_trip(title, expected):
@@ -95,7 +98,7 @@ def test_metadata_round_trip(title, expected):
 
 @pytest.mark.parametrize("field", ["3d", "three_d"])
 def test_three_d_input_names(field):
-    data = ParsedData(raw_title="Avatar", **{field: True})
+    data = ParsedData(raw_title="Aurora", **{field: True})
     assert data.three_d is True
     assert data.model_dump(by_alias=True)["3d"] is True
     data.three_d = False
@@ -123,7 +126,7 @@ def test_three_d_input_names(field):
 )
 @pytest.mark.parametrize("policy", ["required", "allowed", "exclude", "preferred"])
 def test_regional_language_policies(language, preference, matches, policy):
-    data = ParsedData(raw_title="Amelie", audio_languages=[language])
+    data = ParsedData(raw_title="Aurora", audio_languages=[language])
     settings = SettingsModel(
         options={"allow_english_in_languages": False}, languages={policy: [preference]}
     )
@@ -138,7 +141,7 @@ def test_regional_language_policies(language, preference, matches, policy):
 
 @pytest.mark.parametrize("language", ["en-US", "en-GB", "en"])
 def test_english_exception(language):
-    data = ParsedData(raw_title="Dune", audio_languages=[language, "fr-FR"])
+    data = ParsedData(raw_title="Aurora", audio_languages=[language, "fr-FR"])
     settings = SettingsModel(languages={"exclude": ["fr"]})
     assert language_handler(data, settings, set()) is False
     settings.languages.required = ["ja"]
@@ -154,7 +157,9 @@ def test_language_groups(group, language):
         options={"allow_english_in_languages": False}, languages={"exclude": [group]}
     )
     assert (
-        language_handler(ParsedData(raw_title="Dune", audio_languages=[language]), settings, set())
+        language_handler(
+            ParsedData(raw_title="Aurora", audio_languages=[language]), settings, set()
+        )
         is True
     )
 
@@ -171,7 +176,7 @@ def test_language_groups(group, language):
     ],
 )
 def test_detailed_audio_rank_and_filter(audio, key):
-    data = ParsedData(raw_title="Dune", audio=[audio])
+    data = ParsedData(raw_title="Aurora", audio=[audio])
     settings = SettingsModel(
         custom_ranks={"audio": {key: {"fetch": False, "use_custom_rank": True, "rank": 123}}}
     )
@@ -186,7 +191,7 @@ def test_detailed_audio_rank_and_filter(audio, key):
     "audio, key, legacy", [("DTS-HD", "dts_hd", "dts_lossy"), ("DTS-X", "dts_x", "dts_lossless")]
 )
 def test_legacy_dts_policies(audio, key, legacy):
-    data = ParsedData(raw_title="Dune", audio=[audio])
+    data = ParsedData(raw_title="Aurora", audio=[audio])
     settings = SettingsModel(
         custom_ranks={"audio": {legacy: {"fetch": False, "use_custom_rank": True, "rank": 123}}}
     )
@@ -209,7 +214,7 @@ def test_legacy_dts_policies(audio, key, legacy):
     "hdr, key", [("HDR10", "hdr"), ("HLG", "hdr"), ("HDR10+", "hdr10plus"), ("DV", "dolby_vision")]
 )
 def test_detailed_hdr_rank_and_filter(hdr, key):
-    data = ParsedData(raw_title="Dune", hdr=[hdr])
+    data = ParsedData(raw_title="Aurora", hdr=[hdr])
     settings = SettingsModel(
         custom_ranks={"hdr": {key: {"fetch": False, "use_custom_rank": True, "rank": 321}}}
     )
@@ -226,14 +231,14 @@ def test_height_channels_ranking(channels):
     )
     assert (
         calculate_channels_rank(
-            ParsedData(raw_title="Dune", channels=[channels]), settings, DefaultRanking()
+            ParsedData(raw_title="Aurora", channels=[channels]), settings, DefaultRanking()
         )
         == 456
     )
 
 
 def test_three_d_filter_and_rank_without_hdr_or_seasons():
-    data = parse("Avatar.2009.1080p.BluRay.3D")
+    data = parse("Aurora.2009.1080p.BluRay.3D")
     assert calculate_extra_ranks(data, SettingsModel(), DefaultRanking()) == -10000
     for speed_mode in (True, False):
         accepted, reasons = check_fetch(data, SettingsModel(), speed_mode)
@@ -242,7 +247,7 @@ def test_three_d_filter_and_rank_without_hdr_or_seasons():
 
 
 def test_convert_filter_and_rank():
-    data = parse("Better.Call.Saul.S03E04.CONVERT.720p.WEB.h264-TBS")
+    data = parse("Aurora.S03E04.CONVERT.720p.WEB.h264-TBS")
     assert data.converted is True
     assert calculate_extra_ranks(data, SettingsModel(), DefaultRanking()) == -1000
     for speed_mode in (True, False):
@@ -252,7 +257,7 @@ def test_convert_filter_and_rank():
 
 
 def test_metadata_lists_are_independent():
-    first = parse("Naruto.S01E01.1080p.JAPANESE.VOSTFR")
+    first = parse("Aurora.S01E01.1080p.JAPANESE.VOSTFR")
     first.subtitle_languages.append("en-US")
     first.dolby_vision_profiles.append("8.1")
     second = parse(first.raw_title)
@@ -261,26 +266,26 @@ def test_metadata_lists_are_independent():
 
 
 def test_unknown_hdr_does_not_raise():
-    data = ParsedData(raw_title="Dune", hdr=["unknown"])
+    data = ParsedData(raw_title="Aurora", hdr=["unknown"])
     assert fetch_hdr(data, SettingsModel(), set()) is False
     assert calculate_hdr_rank(data, SettingsModel(), DefaultRanking()) == 0
 
 
 def test_translated_languages_preserve_subtitles():
-    data = parse("Naruto.S01E01.1080p.JAPANESE.VOSTFR", translate_langs=True)
+    data = parse("Aurora.S01E01.1080p.JAPANESE.VOSTFR", translate_langs=True)
     raw = parse_title(data.raw_title, translate_languages=True)
     assert data.audio_languages == raw["audio_languages"]
     assert data.subtitle_languages == raw["subtitle_languages"]
 
 
 def test_rank_preserves_metadata():
-    title = "Dune.2021.1080p.VFQ.VOSTA.BluRay.DTS-HD.MA.7.1.4.DV.Profile.8.1"
+    title = "Aurora.2021.1080p.VFQ.VOSTA.BluRay.DTS-HD.MA.7.1.4.DV.Profile.8.1"
     torrent = RTN(SettingsModel()).rank(title, "a" * 40)
     assert torrent.data == parse(title)
 
 
 def test_cli_preserves_metadata():
-    title = "Avatar.2009.1080p.JAPANESE.VOSTFR.BluRay.3D.DV.Profile.8.1"
+    title = "Aurora.2009.1080p.JAPANESE.VOSTFR.BluRay.3D.DV.Profile.8.1"
     result = subprocess.run(
         [sys.executable, "-m", "RTN.cli", "parse", title],
         capture_output=True,
