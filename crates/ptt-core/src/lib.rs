@@ -2352,7 +2352,7 @@ static EPISODE_COUNT_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"(?i)\bs\d{1,4}[ .]?e\d{1,4}\b.*\bepisode[ .]*(\d{4})\b").expect("valid regex")
 });
 static NEXT_YEAR_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^[)\]]?[ .(\[-]{1,3}((?:19\d|20[012])\d)(?!\d)").expect("valid regex")
+    Regex::new(r"^[)\]]?[ .(\[-]{1,3}((?:19\d|20[0-3])\d)(?!\d)").expect("valid regex")
 });
 static NEXT_SEASON_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i)^[)\]]?[ .-]{1,3}s(\d{1,2})(?:\b|e\d)").expect("valid regex"));

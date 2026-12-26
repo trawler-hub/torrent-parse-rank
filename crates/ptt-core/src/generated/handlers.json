@@ -762,7 +762,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?:\\W|^)([[(]?(?:19[6-9]|20[012])[0-9]([. \\-/\\\\])(?:0[1-9]|1[012])\\2(?:0[1-9]|[12][0-9]|3[01])[])]?)(?=\\W|$)",
+      "pattern": "(?:\\W|^)([[(]?(?:19[6-9]|20[0-3])[0-9]([. \\-/\\\\])(?:0[1-9]|1[012])\\2(?:0[1-9]|[12][0-9]|3[01])[])]?)(?=\\W|$)",
       "flags": 0,
       "transform": "date('YYYY MM DD')"
     },
@@ -775,7 +775,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?:\\W|^)(\\[?\\]?(?:0[1-9]|[12][0-9]|3[01])([. \\-/\\\\])(?:0[1-9]|1[012])\\2(?:19[6-9]|20[012])[0-9][\\])]?)(?=\\W|$)",
+      "pattern": "(?:\\W|^)(\\[?\\]?(?:0[1-9]|[12][0-9]|3[01])([. \\-/\\\\])(?:0[1-9]|1[012])\\2(?:19[6-9]|20[0-3])[0-9][\\])]?)(?=\\W|$)",
       "flags": 0,
       "transform": "date('DD MM YYYY')"
     },
@@ -827,7 +827,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?:\\W|^)([([]?(?:0?[1-9]|[12][0-9]|3[01])[. ]?(?:st|nd|rd|th|er)?([. \\-/\\\\])(?:(?:de|of)\\2)?(?:pazdziernika|października|maaliskuuta|marraskuuta|heinakuuta|heinäkuuta|helmikuuta|huhtikuuta|joulukuuta|septembrie|septiembre|tammikuuta|toukokuuta|decembrie|diciembre|februarie|fevereiro|kesakuuta|kesäkuuta|listopada|listopadu|lokakuuta|noiembrie|noviembre|octombrie|september|septembre|settembre|syyskuuta|листопада|augustus|cervence|december|decembre|desember|dezember|dezembro|dicembre|décembre|elokuuta|febbraio|februari|february|ianuarie|kwietnia|november|novembre|novembro|prosince|setembro|sierpnia|stycznia|wrzesnia|września|července|сентября|agustos|aprilie|augusti|ağustos|czerwca|febrero|februar|fevrier|février|gennaio|grudnia|haziran|janeiro|januari|january|janvier|juillet|october|octobre|octubre|oktober|ottobre|outubro|августа|березня|вересня|декабря|октября|февраля|agosto|aprile|aralik|aralık|august|brezna|března|cervna|giugno|januar|kvetna|května|luglio|lutego|maggio|martie|temmuz|června|апреля|грудня|жовтня|квітня|лютого|ноября|серпня|травня|червня|января|abril|april|avril|dubna|enero|eylul|eylül|iulie|iunie|julho|julio|junho|junio|kasim|kasım|ledna|lipca|maart|maerz|marca|march|marco|marts|marzo|março|mayis|mayıs|nisan|rijna|srpna|subat|unora|února|října|şubat|липня|марта|січня|aout|août|ekim|fevr|févr|janv|juil|juin|juli|july|june|juni|maio|maja|mars|mart|mayo|märz|ocak|sept|zari|září|июля|июня|apr|aug|avr|dec|feb|jan|jul|jun|mai|maj|mar|may|mei|nov|oct|sep|мая)\\2(?:de\\2)?(?:19[7-9]|20[012])[0-9][)\\]]?)(?=\\W|$)",
+      "pattern": "(?:\\W|^)([([]?(?:0?[1-9]|[12][0-9]|3[01])[. ]?(?:st|nd|rd|th|er)?([. \\-/\\\\])(?:(?:de|of)\\2)?(?:pazdziernika|października|maaliskuuta|marraskuuta|heinakuuta|heinäkuuta|helmikuuta|huhtikuuta|joulukuuta|septembrie|septiembre|tammikuuta|toukokuuta|decembrie|diciembre|februarie|fevereiro|kesakuuta|kesäkuuta|listopada|listopadu|lokakuuta|noiembrie|noviembre|octombrie|september|septembre|settembre|syyskuuta|листопада|augustus|cervence|december|decembre|desember|dezember|dezembro|dicembre|décembre|elokuuta|febbraio|februari|february|ianuarie|kwietnia|november|novembre|novembro|prosince|setembro|sierpnia|stycznia|wrzesnia|września|července|сентября|agustos|aprilie|augusti|ağustos|czerwca|febrero|februar|fevrier|février|gennaio|grudnia|haziran|janeiro|januari|january|janvier|juillet|october|octobre|octubre|oktober|ottobre|outubro|августа|березня|вересня|декабря|октября|февраля|agosto|aprile|aralik|aralık|august|brezna|března|cervna|giugno|januar|kvetna|května|luglio|lutego|maggio|martie|temmuz|června|апреля|грудня|жовтня|квітня|лютого|ноября|серпня|травня|червня|января|abril|april|avril|dubna|enero|eylul|eylül|iulie|iunie|julho|julio|junho|junio|kasim|kasım|ledna|lipca|maart|maerz|marca|march|marco|marts|marzo|março|mayis|mayıs|nisan|rijna|srpna|subat|unora|února|října|şubat|липня|марта|січня|aout|août|ekim|fevr|févr|janv|juil|juin|juli|july|june|juni|maio|maja|mars|mart|mayo|märz|ocak|sept|zari|září|июля|июня|apr|aug|avr|dec|feb|jan|jul|jun|mai|maj|mar|may|mei|nov|oct|sep|мая)\\2(?:de\\2)?(?:19[7-9]|20[0-3])[0-9][)\\]]?)(?=\\W|$)",
       "flags": 2,
       "transform": "date(['DD MMM YYYY', 'Do MMM YYYY', 'Do MMMM YYYY'])"
     },
@@ -853,7 +853,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?:\\W|^)(\\[?\\]?20[012][0-9](?:0[1-9]|1[012])(?:0[1-9]|[12][0-9]|3[01])[\\])]?)(?=\\W|$)",
+      "pattern": "(?:\\W|^)(\\[?\\]?20[0-3][0-9](?:0[1-9]|1[012])(?:0[1-9]|[12][0-9]|3[01])[\\])]?)(?=\\W|$)",
       "flags": 0,
       "transform": "date('YYYYMMDD')"
     },
@@ -866,7 +866,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "\\b((?:19\\d|20[012])\\d[ .]?-[ .]?(?:19\\d|20[012])\\d)\\b",
+      "pattern": "\\b((?:19\\d|20[0-3])\\d[ .]?-[ .]?(?:19\\d|20[0-3])\\d)\\b",
       "flags": 0,
       "transform": "boolean"
     },
@@ -879,7 +879,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "[([][ .]?((?:19\\d|20[012])\\d[ .]?-[ .]?\\d{2})[ .]?[)\\]]",
+      "pattern": "[([][ .]?((?:19\\d|20[0-3])\\d[ .]?-[ .]?\\d{2})[ .]?[)\\]]",
       "flags": 0,
       "transform": "boolean"
     },
@@ -905,7 +905,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "\\b(20[012][0-9])(?!\\D*\\d{4}\\b)",
+      "pattern": "\\b(20[0-3][0-9])(?!\\D*\\d{4}\\b)",
       "flags": 0,
       "transform": "integer"
     },
@@ -918,7 +918,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?<=[^SE])(?:(?<![a-z])|(?<=[a-z])(?!.*(?<![a-z\\d])(?:19\\d|20[012])\\d(?!\\d)))[([]?(?!^)(?<!\\d|Cap[. ]?)((?:19\\d|20[012])\\d)(?!\\d|kbps)[)\\]]?",
+      "pattern": "(?<=[^SE])(?:(?<![a-z])|(?<=[a-z])(?!.*(?<![a-z\\d])(?:19\\d|20[0-3])\\d(?!\\d)))[([]?(?!^)(?<!\\d|Cap[. ]?)((?:19\\d|20[0-3])\\d)(?!\\d|kbps)[)\\]]?",
       "flags": 2,
       "transform": "integer"
     },
@@ -931,7 +931,7 @@
         "remove": true
       },
       "kind": "regex",
-      "pattern": "(?!^\\w{4})^[([]?((?:19\\d|20[012])\\d)(?!\\d|kbps)[)\\]]?",
+      "pattern": "(?!^\\w{4})^[([]?((?:19\\d|20[0-3])\\d)(?!\\d|kbps)[)\\]]?",
       "flags": 2,
       "transform": "integer"
     },
