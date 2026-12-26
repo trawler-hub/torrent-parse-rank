@@ -2206,9 +2206,7 @@
         "bit_depth": "10bit",
         "codec": "hevc",
         "dubbed": true,
-        "episodes": [
-          1
-        ],
+        "episodes": [],
         "group": "IceBlue",
         "resolution": "800p",
         "seasons": [

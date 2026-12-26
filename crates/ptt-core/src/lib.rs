@@ -103,6 +103,7 @@ enum TransformSpec {
     RangeFunc,
     RangeXOfYFunc,
     ArrayInteger,
+    ArrayOrdinal,
     UniqConcatValue(String),
     HdrFormat,
     TransformResolution,
@@ -131,6 +132,7 @@ enum MatchGuard {
     AmbiguousMetadata,
     SitePrefix,
     UnmarkedSeason,
+    TitleDate,
     BesideMarker(&'static [&'static str], MarkerSide),
 }
 
@@ -268,6 +270,7 @@ fn parse_transform(expr: &str) -> Result<TransformSpec, ParseError> {
         "range_func" => TransformSpec::RangeFunc,
         "range_x_of_y_func" => TransformSpec::RangeXOfYFunc,
         "array(integer)" => TransformSpec::ArrayInteger,
+        "array(ordinal)" => TransformSpec::ArrayOrdinal,
         "transform_resolution" => TransformSpec::TransformResolution,
         _ => {
             if let Some(v) = parse_quoted_arg(expr, "value(", ")") {
@@ -316,6 +319,7 @@ impl ParserEngine {
                 ("seasons", Some(r"\b(\d{2})[ ._]\d{2}(?:.F)?\.\w{2,4}$")) => {
                     MatchGuard::UnmarkedSeason
                 }
+                ("date", Some(pattern)) if pattern.contains("january") => MatchGuard::TitleDate,
                 _ => MatchGuard::None,
             };
             let is_hdr_format =
@@ -469,6 +473,20 @@ impl ParserEngine {
                 && match_result.match_index < end_of_title
             {
                 end_of_title = match_result.match_index;
+                if handler.name == "date"
+                    && let Some(word) = DATE_PREPOSITION_RE
+                        .find(&title[..end_of_title])
+                        .map_err(|e| ParseError::Regex(e.to_string()))?
+                {
+                    end_of_title = word.start();
+                }
+                if handler.name == "year"
+                    && let Some(last) = title[..end_of_title].chars().next_back()
+                    && !last.is_alphanumeric()
+                    && !matches!(last, ')' | ']' | '!' | '?')
+                {
+                    end_of_title -= last.len_utf8();
+                }
             }
             if match_result.remove
                 && match_result.skip_from_title
@@ -563,6 +581,8 @@ impl ParserEngine {
                 break;
             }
             selected
+        } else if handler.name == "year" {
+            self.first_release_year(regex, title)?
         } else if matches!(handler.guard, MatchGuard::BesideMarker(..)) {
             let recorded = Recorded {
                 original,
@@ -641,6 +661,18 @@ impl ParserEngine {
                     return Ok(None);
                 }
             }
+            MatchGuard::TitleDate => {
+                // A date written in words before the year of the release names the event it tells.
+                let year = clean_match
+                    .rsplit(|c: char| !c.is_ascii_digit())
+                    .find(|digits| !digits.is_empty());
+                for later in LATER_YEAR_RE.find_iter(&title[m0.end()..]) {
+                    let later = later.map_err(|e| ParseError::Regex(e.to_string()))?;
+                    if year.is_some_and(|year| !later.as_str().ends_with(year)) {
+                        return Ok(None);
+                    }
+                }
+            }
             MatchGuard::BesideMarker(..) | MatchGuard::None => {}
         }
         if handler.name == "episodes" && !raw_match.chars().any(char::is_alphabetic) {
@@ -654,6 +686,12 @@ impl ParserEngine {
             {
                 return Ok(None);
             }
+        }
+        if handler.name == "episodes"
+            && clean_match.bytes().all(|byte| byte.is_ascii_digit())
+            && counts_episodes(title, captures.get(1).map_or(m0.end(), |m| m.end()))?
+        {
+            return Ok(None);
         }
         let existing = result.get(&handler.name);
         if handler.name == "site"
@@ -770,6 +808,24 @@ impl ParserEngine {
             remove: handler.options.remove,
             skip_from_title: is_before_title || handler.options.skip_from_title,
         }))
+    }
+
+    fn first_release_year<'t>(
+        &self,
+        regex: &PcreRegex,
+        title: &'t str,
+    ) -> Result<Option<pcre2::bytes::Captures<'t>>, ParseError> {
+        for captures in regex.captures_iter(title.as_bytes()) {
+            let captures = captures.map_err(|e| ParseError::Regex(e.to_string()))?;
+            let in_title = match captures.get(1) {
+                Some(year) => belongs_to_title(title, year.start(), year.end())?,
+                None => false,
+            };
+            if !in_title {
+                return Ok(Some(captures));
+            }
+        }
+        Ok(None)
     }
 
     fn first_beside_marker<'t>(
@@ -1003,15 +1059,12 @@ impl ParserEngine {
                 }
 
                 let mut start_indexes = Vec::new();
-                if let Some(m) = matched.get("year")
-                    && m.match_index != 0
-                {
-                    start_indexes.push(m.match_index);
-                }
-                if let Some(m) = matched.get("seasons")
-                    && m.match_index != 0
-                {
-                    start_indexes.push(m.match_index);
+                for key in ["year", "date", "seasons"] {
+                    if let Some(m) = matched.get(key)
+                        && m.match_index != 0
+                    {
+                        start_indexes.push(m.match_index);
+                    }
                 }
                 let mut end_indexes = Vec::new();
                 for key in ["resolution", "quality", "codec", "audio", "container"] {
@@ -1036,13 +1089,13 @@ impl ParserEngine {
                 let beginning_caps = HANDLE_EPISODES_BEGINNING_RE
                     .captures(beginning_title)
                     .map_err(|e| ParseError::Regex(e.to_string()))?;
-                let (caps, from_beginning) = if let Some(c) = beginning_caps {
-                    (c, true)
+                let (caps, from_beginning, caps_text) = if let Some(c) = beginning_caps {
+                    (c, true, beginning_title)
                 } else if let Some(c) = HANDLE_EPISODES_MIDDLE_RE
                     .captures(middle_title)
                     .map_err(|e| ParseError::Regex(e.to_string()))?
                 {
-                    (c, false)
+                    (c, false, middle_title)
                 } else {
                     return Ok(None);
                 };
@@ -1064,15 +1117,22 @@ impl ParserEngine {
                         }
                     }
 
+                    if counts_episodes(caps_text, g1.end())? {
+                        return Ok(None);
+                    }
                     let episode_numbers: Vec<Value> = DIGITS_RE
                         .find_iter(g1.as_str())
                         .filter_map(Result::ok)
                         .filter_map(|m| m.as_str().parse::<i64>().ok())
-                        .filter(|n| !matches!(n, 480 | 720 | 1080))
+                        .filter(|n| !matches!(n, 480 | 720 | 1080 | 1900..=2099))
                         .map(|n| Value::Number(n.into()))
                         .collect();
-                    if !episode_numbers.is_empty() {
-                        result.insert("episodes".to_owned(), Value::Array(episode_numbers));
+                    let bracketed =
+                        m0.is_some_and(|m| m.as_str().trim_start().starts_with(['(', '[']));
+                    if !episode_numbers.is_empty() || bracketed {
+                        if !episode_numbers.is_empty() {
+                            result.insert("episodes".to_owned(), Value::Array(episode_numbers));
+                        }
                         if let Some(m0) = m0 {
                             let idx = title.find(m0.as_str()).unwrap_or(0);
                             return Ok(Some(HandlerMatch {
@@ -1097,8 +1157,10 @@ impl ParserEngine {
                     return Ok(None);
                 }
                 if let Some(m) = ANIME_EP_RE
-                    .find(title)
-                    .map_err(|e| ParseError::Regex(e.to_string()))?
+                    .find_iter(title)
+                    .filter_map(Result::ok)
+                    .find(|m| !numbers_a_part(&title[..m.start()]).unwrap_or(false))
+                    && !counts_episodes(title, m.end())?
                     && let Ok(n) = m.as_str().parse::<i64>()
                 {
                     result.insert(
@@ -1207,6 +1269,7 @@ fn transform_value(
                 .unwrap_or(Value::Null);
             Some(Value::Array(vec![item]))
         }
+        TransformSpec::ArrayOrdinal => ordinal(input).map(|n| json!([n])),
         TransformSpec::UniqConcatValue(_) | TransformSpec::HdrFormat => {
             let v = match spec {
                 TransformSpec::UniqConcatValue(value) => value.as_str(),
@@ -1238,12 +1301,144 @@ fn integer_transform(input: &str) -> Option<i64> {
     digits.parse::<i64>().ok()
 }
 
+const ORDINALS: [&[&str]; 10] = [
+    &[
+        "first",
+        "première",
+        "premiere",
+        "primera",
+        "prima",
+        "primeira",
+        "erste",
+        "eerste",
+    ],
+    &[
+        "second",
+        "seconde",
+        "deuxième",
+        "deuxieme",
+        "segunda",
+        "seconda",
+        "zweite",
+        "tweede",
+    ],
+    &[
+        "third",
+        "troisième",
+        "troisieme",
+        "tercera",
+        "terza",
+        "terceira",
+        "dritte",
+        "derde",
+    ],
+    &[
+        "fourth",
+        "quatrième",
+        "quatrieme",
+        "cuarta",
+        "quarta",
+        "vierte",
+        "vierde",
+    ],
+    &[
+        "fifth",
+        "cinquième",
+        "cinquieme",
+        "quinta",
+        "fünfte",
+        "vijfde",
+    ],
+    &[
+        "sixth", "sixième", "sixieme", "sexta", "sesta", "sechste", "zesde",
+    ],
+    &[
+        "seventh",
+        "septième",
+        "septieme",
+        "séptima",
+        "septima",
+        "settima",
+        "sétima",
+        "siebte",
+        "zevende",
+    ],
+    &[
+        "eighth",
+        "huitième",
+        "huitieme",
+        "octava",
+        "ottava",
+        "oitava",
+        "achte",
+        "achtste",
+    ],
+    &[
+        "ninth",
+        "neuvième",
+        "neuvieme",
+        "novena",
+        "nona",
+        "neunte",
+        "negende",
+    ],
+    &[
+        "tenth", "dixième", "dixieme", "décima", "decima", "zehnte", "tiende",
+    ],
+];
+
+fn ordinal(input: &str) -> Option<i64> {
+    let word = input.to_lowercase();
+    (1..)
+        .zip(ORDINALS)
+        .find_map(|(number, words)| words.contains(&word.as_str()).then_some(number))
+}
+
 fn first_integer_transform(input: &str) -> Option<i64> {
     DIGITS_RE
         .find(input)
         .ok()
         .flatten()
         .and_then(|m| m.as_str().parse::<i64>().ok())
+}
+
+/// Tell a number of the title or of its episodes from the year of the release.
+fn belongs_to_title(title: &str, start: usize, end: usize) -> Result<bool, ParseError> {
+    let Ok(year) = title[start..end].parse::<i64>() else {
+        return Ok(false);
+    };
+    let find = |regex: &Regex, text: &str| -> Result<Option<i64>, ParseError> {
+        Ok(regex
+            .captures(text)
+            .map_err(|e| ParseError::Regex(e.to_string()))?
+            .and_then(|c| c.get(1).and_then(|m| m.as_str().parse().ok())))
+    };
+    // "Class of 1984 (1982)": the older of two years side by side is the one of the release.
+    if find(&NEXT_YEAR_RE, &title[end..])?.is_some_and(|next| next < year) {
+        return Ok(true);
+    }
+    // "Paris Police 1900 S01": no series is older than television.
+    if year < FIRST_SERIES_YEAR && find(&NEXT_SEASON_RE, &title[end..])?.is_some() {
+        return Ok(true);
+    }
+    // "S08E236 (... - Episode 1996)" counts the episodes of the show.
+    Ok(find(&EPISODE_COUNT_RE, title)? == Some(year))
+}
+
+const FIRST_SERIES_YEAR: i64 = 1930;
+
+/// Tell "Season 7" and "Film 2", with nothing else between them, from the number of an episode.
+fn numbers_a_part(before: &str) -> Result<bool, ParseError> {
+    PART_WORD_RE
+        .is_match(before)
+        .map_err(|e| ParseError::Regex(e.to_string()))
+}
+
+/// Tell "26 episodes", the length of the work, from the number of one episode.
+fn counts_episodes(title: &str, end: usize) -> Result<bool, ParseError> {
+    EPISODES_WORD_RE
+        .is_match(&title[end..])
+        .map_err(|e| ParseError::Regex(e.to_string()))
 }
 
 const MAX_EXPANDED_RANGE_ITEMS: i64 = 10_000;
@@ -1268,9 +1463,11 @@ pub fn expand_number_range(input: &str) -> Option<Vec<i64>> {
         let separator = &input[previous_end..next.start()];
         let is_range = separator.contains(['-', '~', ':', 'à'])
             || separator.split(|c: char| !c.is_alphabetic()).any(|word| {
-                ["a", "ao", "to"]
-                    .iter()
-                    .any(|marker| word.eq_ignore_ascii_case(marker))
+                [
+                    "a", "al", "ao", "ate", "até", "au", "bis", "thru", "to", "tot",
+                ]
+                .iter()
+                .any(|marker| word.eq_ignore_ascii_case(marker))
             });
         if is_range {
             let length = number.checked_sub(previous)?;
@@ -1280,11 +1477,13 @@ pub fn expand_number_range(input: &str) -> Option<Vec<i64>> {
             numbers.extend(previous + 1..=number);
         } else {
             let is_list = separator.contains(['&', '+', ',', '/'])
-                || ["s", "e", "ep", "x", "х", "and"].iter().any(|marker| {
-                    separator
-                        .trim_matches([' ', '.'])
-                        .eq_ignore_ascii_case(marker)
-                });
+                || ["s", "e", "ep", "x", "х", "and", "en", "et", "und", "y"]
+                    .iter()
+                    .any(|marker| {
+                        separator
+                            .trim_matches([' ', '.'])
+                            .eq_ignore_ascii_case(marker)
+                    });
             let unmarked = separator.chars().all(|c| c.is_whitespace() || c == '.');
             if (!is_list && !unmarked) || numbers.len() >= MAX_EXPANDED_RANGE_ITEMS as usize {
                 return None;
@@ -1374,7 +1573,9 @@ fn parse_date_with_formats(input: &str, formats: &[String]) -> Option<String> {
     if sanitized.is_empty() {
         return None;
     }
-    let normalized = convert_months(&sanitized);
+    let normalized = DATE_LINK_RE
+        .replace_all(&convert_months(&sanitized), " ")
+        .into_owned();
     for fmt in formats {
         if let Some(date) = parse_date(&normalized, fmt) {
             return Some(date.format("%Y-%m-%d").to_string());
@@ -1464,7 +1665,7 @@ fn parse_date(input: &str, fmt: &str) -> Option<NaiveDate> {
 }
 
 fn parse_day(token: &str) -> Option<u32> {
-    let cleaned = token.trim_end_matches(['s', 't', 'n', 'd', 'r', 'h']);
+    let cleaned = token.trim_end_matches(|c: char| c.is_alphabetic());
     cleaned.parse::<u32>().ok()
 }
 
@@ -1477,35 +1678,63 @@ fn parse_year_2(token: &str) -> Option<i32> {
     }
 }
 
+const MONTH_NAMES: [&[&str]; 12] = [
+    &[
+        "january", "jan", "janvier", "janv", "enero", "gennaio", "januar", "januari", "janeiro",
+    ],
+    &[
+        "february",
+        "feb",
+        "février",
+        "fevrier",
+        "févr",
+        "fevr",
+        "febrero",
+        "febbraio",
+        "februar",
+        "februari",
+        "fevereiro",
+    ],
+    &[
+        "march", "mar", "mars", "marzo", "märz", "maerz", "maart", "março", "marco",
+    ],
+    &["april", "apr", "avril", "avr", "abril", "aprile"],
+    &["may", "mai", "mayo", "maggio", "mei", "maio"],
+    &["june", "jun", "juin", "junio", "giugno", "juni", "junho"],
+    &[
+        "july", "jul", "juillet", "juil", "julio", "luglio", "juli", "julho",
+    ],
+    &["august", "aug", "août", "aout", "agosto", "augustus"],
+    &[
+        "september",
+        "sept",
+        "sep",
+        "septembre",
+        "septiembre",
+        "settembre",
+        "setembro",
+    ],
+    &[
+        "october", "oct", "octobre", "octubre", "ottobre", "oktober", "outubro",
+    ],
+    &["november", "nov", "novembre", "noviembre", "novembro"],
+    &[
+        "december",
+        "dec",
+        "décembre",
+        "decembre",
+        "diciembre",
+        "dicembre",
+        "dezember",
+        "dezembro",
+    ],
+];
+
 fn month_to_num(token: &str) -> Option<u32> {
-    let t = token.to_lowercase();
-    if t.starts_with("jan") {
-        Some(1)
-    } else if t.starts_with("feb") {
-        Some(2)
-    } else if t.starts_with("mar") {
-        Some(3)
-    } else if t.starts_with("apr") {
-        Some(4)
-    } else if t.starts_with("may") {
-        Some(5)
-    } else if t.starts_with("jun") {
-        Some(6)
-    } else if t.starts_with("jul") {
-        Some(7)
-    } else if t.starts_with("aug") {
-        Some(8)
-    } else if t.starts_with("sep") {
-        Some(9)
-    } else if t.starts_with("oct") {
-        Some(10)
-    } else if t.starts_with("nov") {
-        Some(11)
-    } else if t.starts_with("dec") {
-        Some(12)
-    } else {
-        None
-    }
+    let name = token.to_lowercase();
+    (1..)
+        .zip(MONTH_NAMES)
+        .find_map(|(number, names)| names.contains(&name.as_str()).then_some(number))
 }
 
 fn convert_months(input: &str) -> String {
@@ -1914,6 +2143,31 @@ static EXPLICIT_EPISODE_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"(?i)\b(?:[st]\d{1,3}(?:[ ._-]*e\d{1,4})?|e(?:p(?:isode)?)?[ ._-]*\d{1,4})\b")
         .expect("valid regex")
 });
+static EPISODE_COUNT_RE: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?i)\bs\d{1,4}[ .]?e\d{1,4}\b.*\bepisode[ .]*(\d{4})\b").expect("valid regex")
+});
+static NEXT_YEAR_RE: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^[)\]]?[ .(\[-]{1,3}((?:19\d|20[012])\d)(?!\d)").expect("valid regex")
+});
+static NEXT_SEASON_RE: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"(?i)^[)\]]?[ .-]{1,3}s(\d{1,2})(?:\b|e\d)").expect("valid regex"));
+static EPISODES_WORD_RE: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(
+        r"(?i)^[ .]*(?:[ée]pisodes|epis[oó]dios|episodi|cap[ií]tulos|folgen|afleveringen|eps)\b",
+    )
+    .expect("valid regex")
+});
+static PART_WORD_RE: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?i)\b(?:movies?|films?|seasons?|saisons?|stagion[ei]|staffeln?|temporadas?|seizoen(?:en)?)[ .:]*$")
+        .expect("valid regex")
+});
+static LATER_YEAR_RE: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"(?i)(?<!\w)(?<!episode.)(?:19|20)\d{2}(?!\w)").expect("valid regex"));
+static DATE_PREPOSITION_RE: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?i)[^\w]+(?:du|le|of|on|del?|el|vom|am|dal|van|op|do|em)$").expect("valid regex")
+});
+static DATE_LINK_RE: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"(?i) (?:de|of) ").expect("valid regex"));
 // Release tags that no handler stores, so only a rule beside them can tell they are markers.
 static SCENE_TAGS_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"(?i)\b(?:HD(?:TV)?[ .-]?LIGHT|LIGHT|MHD|TV[ .-]?RIP[ .-]?HD|UNTOUCHED|UHD|BD)\b")
@@ -2344,7 +2598,7 @@ mod tests {
             .iter()
             .filter(|handler| handler.gate.is_active())
             .count();
-        assert_eq!(regex_handlers, 433);
+        assert_eq!(regex_handlers, 449);
         assert!(
             gated_handlers >= 300,
             "only {gated_handlers} of {regex_handlers} regex handlers are gated"

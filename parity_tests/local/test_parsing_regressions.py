@@ -957,3 +957,83 @@ def test_7_1_glued_to_its_audio_codec_is_read(raw, audio):
 
 def test_number_ending_in_7_1_is_not_a_channel_layout():
     assert parse_title("Aurora.17.1.2020.1080p.WEB").get("channels") is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "title", "date"),
+    [
+        ("Aurora 12 May 2024 1080p", "Aurora", "2024-05-12"),
+        ("Aurora du 1er août 2024 720p", "Aurora", "2024-08-01"),
+        ("Aurora vom 3.März.2023.GERMAN.720p", "Aurora", "2023-03-03"),
+        ("Aurora 12 de mayo de 2024 1080p", "Aurora", "2024-05-12"),
+        ("Aurora 12 maggio 2024 ITALIAN", "Aurora", "2024-05-12"),
+        ("Aurora 1 de março de 2023 720p", "Aurora", "2023-03-01"),
+        ("Aurora 5 oktober 2023 DUTCH", "Aurora", "2023-10-05"),
+        ("Aurora.24-03-2021.1080p.WEB", "Aurora", "2021-03-24"),
+    ],
+)
+def test_broadcast_dates_are_read_in_every_language(raw, title, date):
+    data = parse_title(raw)
+    assert data["title"] == title
+    assert data["date"] == date
+    assert data["episodes"] == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "title", "year"),
+    [
+        ("Class.of.1984.1982.1080p.BluRay.x264-GRP", "Class of 1984", 1982),
+        ("The.Stalker.1979.1080p.BluRay.x264-GRP", "The Stalker", 1979),
+        ("Blade.Runner.2049.2017.1080p.BluRay.x264-GRP", "Blade Runner 2049", 2017),
+        ("Attack of 13 November 2015 The Inquiry 2025 1080p WEB", None, 2025),
+    ],
+)
+def test_the_release_year_is_told_from_a_year_of_the_title(raw, title, year):
+    data = parse_title(raw)
+    assert data["year"] == year
+    assert title is None or data["title"] == title
+    assert data["episodes"] == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "seasons", "episodes"),
+    [
+        ("Aurora Season 2 - 10 [1080p]", [2], [10]),
+        ("Aurora 2nd Season - 01 ~ 03 [720p]", [2], [1, 2, 3]),
+        ("Aurora Second Season 1080p WEB", [2], []),
+        ("Aurora Zweite Staffel German 1080p", [2], []),
+        ("Aurora Terza Stagione ITALIAN 720p", [3], []),
+        ("Aurora Season 1 - 3 + Extras [480p]", [1, 2, 3], []),
+        ("Aurora Seasons 1 - 3 1080p", [1, 2, 3], []),
+        ("Aurora Saisons 1 à 3 FRENCH", [1, 2, 3], []),
+        ("Aurora Staffel 1 bis 3 German 1080p", [1, 2, 3], []),
+        ("Aurora Temporadas 1 y 2 SPANISH", [1, 2], []),
+        ("Aurora Seizoen 1 tot 3 DUTCH", [1, 2, 3], []),
+        ("Aurora Episode 1 - 3 [1080p]", [], [1, 2, 3]),
+        ("Aurora.S01.E01.A.E03.FRENCH", [1], [1, 2, 3]),
+        ("Aurora Folgen 1 bis 3 German 720p", [], [1, 2, 3]),
+        ("Aurora Capítulos 1 al 3 SPANISH", [], [1, 2, 3]),
+        ("Aurora - S01 E15 - 459 (1080p)", [1], [15]),
+        ("Naruto Season 7 1080p", [7], []),
+        ("Naruto - 220 [1080p]", [], [220]),
+    ],
+)
+def test_season_and_episode_ranges_are_read_in_every_language(raw, seasons, episodes):
+    data = parse_title(raw)
+    assert data["seasons"] == seasons
+    assert data["episodes"] == episodes
+
+
+@pytest.mark.parametrize(
+    "raw",
+    ["Aurora (12 episodes) DVDRip", "Aurora 12 Folgen German DVDRip", "Aurora 12 épisodes DVDRip"],
+)
+def test_a_count_of_episodes_is_a_whole_work_not_an_episode(raw):
+    data = parse_title(raw)
+    assert data["episodes"] == []
+    assert data["complete"] is True
+
+
+def test_a_network_tag_is_a_whole_word():
+    assert parse_title("NFL.2024.Week.1.Ravens.Chiefs.1080p.WEB")["title"] == "NFL"
+    assert parse_title("Aurora.2022.1080p.NF.WEB-DL.x264-GRP")["network"] == "Netflix"
